@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace gldstdlib\tests;
 
 use gldstdlib\EmailAddress;
-use gldstdlib\exception\GLDException;
-use gldstdlib\safe\SafeException;
+use gldstdlib\exception\PhpErrorException;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPUnit\Framework\TestCase;
 
@@ -26,8 +25,6 @@ use function gldstdlib\ns;
 use function gldstdlib\parse_telefoonnummer;
 use function gldstdlib\path_join;
 use function gldstdlib\rrmdir;
-use function gldstdlib\safe\file_put_contents;
-use function gldstdlib\safe\json_decode;
 use function gldstdlib\send_mail;
 use function gldstdlib\setApacheACL;
 use function gldstdlib\split_email_address;
@@ -38,8 +35,8 @@ final class FunctionsTest extends TestCase
     public function test_rrmdir(): void
     {
         \mkdir('/tmp/rrmdirtest/subdir', recursive:true);
-        file_put_contents('/tmp/rrmdirtest/file1.txt', '1');
-        file_put_contents('/tmp/rrmdirtest/subdir/file2', 'x');
+        fs(\file_put_contents('/tmp/rrmdirtest/file1.txt', '1'));
+        fs(\file_put_contents('/tmp/rrmdirtest/subdir/file2', 'x'));
         rrmdir('/tmp/rrmdirtest');
         $this->assertDirectoryDoesNotExist('/tmp/rrmdirtest');
     }
@@ -160,7 +157,7 @@ final class FunctionsTest extends TestCase
     public function test_guzzle_get_contents(): void
     {
         $data = guzzle_get_contents('https://postman-echo.com/get?foo=bar');
-        $json = json_decode($data);
+        $json = fs(\json_decode($data));
         $this->assertEquals(
             'bar',
             $json->args->foo,
@@ -261,19 +258,19 @@ final class FunctionsTest extends TestCase
 
     public function test_parse_telefoonnummer_ongeldig(): void
     {
-        $this->expectException(GLDException::class);
+        $this->expectException(\RuntimeException::class);
         parse_telefoonnummer('123');
     }
 
     public function test_parse_telefoonnummer_ongeldig_nl(): void
     {
-        $this->expectException(GLDException::class);
+        $this->expectException(\RuntimeException::class);
         parse_telefoonnummer('0601111111');
     }
 
     public function test_parse_telefoonnummer_ongeldig_internationaal(): void
     {
-        $this->expectException(GLDException::class);
+        $this->expectException(\RuntimeException::class);
         parse_telefoonnummer('+485555555555555555');
     }
 
@@ -344,7 +341,7 @@ final class FunctionsTest extends TestCase
 
     public function test_ns_throws_on_null(): void
     {
-        $this->expectException(SafeException::class);
+        $this->expectException(PhpErrorException::class);
         ns(null);
     }
 
@@ -356,7 +353,7 @@ final class FunctionsTest extends TestCase
 
     public function test_fs_throws_on_false(): void
     {
-        $this->expectException(SafeException::class);
+        $this->expectException(PhpErrorException::class);
         fs(false);
     }
 
@@ -366,7 +363,7 @@ final class FunctionsTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $this->expectException(GLDException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('No plaintext or HTML message provided');
 
         build_mail(
@@ -673,7 +670,7 @@ final class FunctionsTest extends TestCase
 
     public function test_send_mail_wraps_build_mail_exception(): void
     {
-        $this->expectException(GLDException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Failed to send email:');
 
         send_mail(
@@ -911,7 +908,7 @@ final class FunctionsTest extends TestCase
         $path = \tempnam(\sys_get_temp_dir(), 'phpunit-mail-');
         self::assertNotFalse($path);
 
-        file_put_contents($path, $contents);
+        fs(\file_put_contents($path, $contents));
 
         $this->addToAssertionCount(1);
 

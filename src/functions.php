@@ -4,39 +4,10 @@ declare(strict_types=1);
 
 namespace gldstdlib;
 
-use gldstdlib\exception\CompileErrorException;
-use gldstdlib\exception\CompileWarningErrorException;
-use gldstdlib\exception\CoreErrorException;
-use gldstdlib\exception\CoreWarningErrorException;
-use gldstdlib\exception\DeprecatedErrorException;
-use gldstdlib\exception\ErrorErrorException;
-use gldstdlib\exception\GLDException;
-use gldstdlib\exception\IndexException;
-use gldstdlib\exception\NoticeErrorException;
 use gldstdlib\exception\NullException;
-use gldstdlib\exception\ParseErrorException;
-use gldstdlib\exception\RecoverableErrorException;
-use gldstdlib\exception\StrictErrorException;
+use gldstdlib\exception\PhpErrorException;
 use gldstdlib\exception\TypeException;
-use gldstdlib\exception\UndefinedPropertyException;
-use gldstdlib\exception\UserDeprecatedErrorException;
-use gldstdlib\exception\UserErrorException;
-use gldstdlib\exception\UserNoticeErrorException;
-use gldstdlib\exception\UserWarningErrorException;
-use gldstdlib\exception\WarningErrorException;
-use gldstdlib\safe\FilesystemException;
-use gldstdlib\safe\SafeException;
 use PHPMailer\PHPMailer\PHPMailer;
-
-use function gldstdlib\safe\curl_exec;
-use function gldstdlib\safe\curl_init;
-use function gldstdlib\safe\curl_setopt_array;
-use function gldstdlib\safe\filesize;
-use function gldstdlib\safe\iconv;
-use function gldstdlib\safe\mime_content_type;
-use function gldstdlib\safe\preg_match;
-use function gldstdlib\safe\preg_replace;
-use function gldstdlib\safe\scandir;
 
 /**
  * Recursively removes a directory.
@@ -46,7 +17,7 @@ use function gldstdlib\safe\scandir;
 function rrmdir(string $dir): void
 {
     if (\is_dir($dir)) {
-        $objects = scandir($dir);
+        $objects = fs(\scandir($dir));
         foreach ($objects as $object) {
             if ($object != '.' && $object != '..') {
                 if (\is_dir($dir . '/' . $object)) {
@@ -96,7 +67,7 @@ function scandir_recursive(string $path): array|string
 {
     if (\is_dir($path)) {
         $lijst = [];
-        foreach (scandir($path) as $subdir) {
+        foreach (fs(\scandir($path)) as $subdir) {
             if ($subdir != '.' && $subdir != '..') {
                 $sublijst = scandir_recursive(path_join($path, $subdir));
                 if (\is_array($sublijst)) {
@@ -146,12 +117,12 @@ function is_cron(): bool
  *
  * @return int Viercijferig jaartal
  *
- * @throws GLDException Als $jaar niet tussen 0 en 99 is.
+ * @throws \RuntimeException Als $jaar niet tussen 0 en 99 is.
  */
 function y2k(int $jaar): int
 {
     if ($jaar < 0 || $jaar > 99) {
-        throw new GLDException(\sprintf(
+        throw new \RuntimeException(\sprintf(
             '%s is geen jaartal van twee cijfers',
             $jaar,
         ));
@@ -177,10 +148,10 @@ function y2k(int $jaar): int
 function is_bestand_klaar(string $pad): bool
 {
     \clearstatcache(true, $pad);
-    $grootte_voor = filesize($pad);
+    $grootte_voor = fs(\filesize($pad));
     \sleep(1);
     \clearstatcache(true, $pad);
-    $grootte_na = filesize($pad);
+    $grootte_na = fs(\filesize($pad));
     return ( $grootte_voor === $grootte_na );
 }
 
@@ -192,7 +163,7 @@ function is_bestand_klaar(string $pad): bool
  *
  * @throws \Exception Als het bestand niet bestaat of als de grootte ervan niet
  * kan worden bepaald.
- * @throws GLDException Als het wachten langer duurt dan $timeout
+ * @throws \RuntimeException Als het wachten langer duurt dan $timeout
  */
 function wacht_tot_bestand_klaar_is(string $pad, int|\DateInterval $timeout): void
 {
@@ -204,7 +175,7 @@ function wacht_tot_bestand_klaar_is(string $pad, int|\DateInterval $timeout): vo
     while (!is_bestand_klaar($pad)) {
         $nu = new \DateTime();
         if ($nu > $timeout_tijd) {
-            throw new GLDException(\sprintf(
+            throw new \RuntimeException(\sprintf(
                 'Het wachten op de beschikbaarheid van "%s" duurde langer dan %s',
                 $pad,
                 $timeout->format('%im %ss'),
@@ -216,6 +187,8 @@ function wacht_tot_bestand_klaar_is(string $pad, int|\DateInterval $timeout): vo
 /**
  * Overkoepelende error handler voor aanroep met exception_error_handler.
  * Maakt een echte PHP exception bij fouten.
+ *
+ * @throws PhpErrorException
  */
 function exception_error_handler(
     int $errno,
@@ -228,86 +201,7 @@ function exception_error_handler(
         // Log::notice("Error in module: {$errno} {$errstr} in {$errfile} regel {$errline}");
         return true;
     }
-    if (\PHP_VERSION_ID < 80400 && $errno === \E_STRICT) {
-        throw new StrictErrorException($errstr, 0, $errno, $errfile, $errline);
-    }
-    switch ($errno) {
-        case \E_ERROR:
-            throw new ErrorErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_WARNING:
-            throw new WarningErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_PARSE:
-            throw new ParseErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_NOTICE:
-            throw new NoticeErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_CORE_ERROR:
-            throw new CoreErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_CORE_WARNING:
-            throw new CoreWarningErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_COMPILE_ERROR:
-            throw new CompileErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_COMPILE_WARNING:
-            throw new CompileWarningErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_USER_ERROR:
-            throw new UserErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_USER_WARNING:
-            throw new UserWarningErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_USER_NOTICE:
-            throw new UserNoticeErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_RECOVERABLE_ERROR:
-            throw new RecoverableErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_DEPRECATED:
-            throw new DeprecatedErrorException($errstr, 0, $errno, $errfile, $errline);
-        case \E_USER_DEPRECATED:
-            throw new UserDeprecatedErrorException($errstr, 0, $errno, $errfile, $errline);
-        default:
-            throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
-    }
-}
-
-/**
- * Wrapper voor exception_error_handler() met aparte exceptions voor
- * indexerrors, undefined properties en niet gevonden bestanden.
- *
- * @deprecated The extra exceptions are an antipattern
- */
-function exception_error_handler_plus(
-    int $errno,
-    string $errstr,
-    string $errfile,
-    int $errline,
-): bool {
-    try {
-        return exception_error_handler(
-            $errno,
-            $errstr,
-            $errfile,
-            $errline,
-        );
-    } catch (WarningErrorException $e) {
-        if (\str_contains($errstr, 'No such file or directory')) {
-            throw new FilesystemException($errstr, 0, $errno, $errfile, $errline);
-        } elseif (\str_starts_with($e->getMessage(), 'Undefined array key')) {
-            throw new IndexException($e->getMessage(), 0, $errno, $errfile, $errline);
-        } elseif (\str_starts_with($e->getMessage(), 'Undefined property: ')) {
-            throw new UndefinedPropertyException($e->getMessage(), 0, $errno, $errfile, $errline);
-        } else {
-            throw $e;
-        }
-    } catch (NoticeErrorException $e) {
-        if (
-            \str_starts_with($e->getMessage(), 'Undefined index: ')
-            || \str_starts_with($e->getMessage(), 'Undefined offset: ')
-        ) {
-            throw new IndexException($e->getMessage(), 0, $errno, $errfile, $errline);
-        } elseif (\str_starts_with($e->getMessage(), 'Trying to get property ')) {
-            throw new UndefinedPropertyException($e->getMessage(), 0, $errno, $errfile, $errline);
-        } elseif (\str_starts_with($e->getMessage(), 'Undefined property: ')) {
-            throw new UndefinedPropertyException($e->getMessage(), 0, $errno, $errfile, $errline);
-        } else {
-            throw $e;
-        }
-    }
+    throw new PhpErrorException($errstr, 0, $errno, $errfile, $errline);
 }
 
 /**
@@ -316,8 +210,8 @@ function exception_error_handler_plus(
  *
  * @param $in Invoer
  *
- * @throws GLDException Als de invoer geen geldige datumtijd is.
  * @throws NullException Als de invoer leeg is.
+ * @throws \RuntimeException Als de invoer geen geldige datumtijd is.
  */
 function parse_datetime(string $in): \DateTime
 {
@@ -327,7 +221,7 @@ function parse_datetime(string $in): \DateTime
     try {
         $dt = new \DateTime($in);
     } catch (\Throwable $e) {
-        throw new GLDException($e->getMessage(), $e->getCode(), $e);
+        throw new \RuntimeException($e->getMessage(), $e->getCode(), $e);
     }
     $dt->setTimezone(get_tijdzone());
     return $dt;
@@ -350,10 +244,10 @@ function get_tijdzone(): \DateTimeZone
  */
 function maak_url_slug(string $str): string
 {
-    $clean = iconv('UTF-8', 'ASCII//TRANSLIT', $str);
-    $clean = preg_replace('/[^a-zA-Z0-9\/_|+ -]/', '', $clean);
+    $clean = fs(\iconv('UTF-8', 'ASCII//TRANSLIT', $str));
+    $clean = ns(\preg_replace('/[^a-zA-Z0-9\/_|+ -]/', '', $clean));
     $clean = \strtolower(\trim($clean, '-'));
-    $clean = preg_replace('/[\/_|+ -]+/', '-', $clean);
+    $clean = ns(\preg_replace('/[\/_|+ -]+/', '-', $clean));
     return $clean;
 }
 
@@ -533,7 +427,7 @@ function format_bytes_afgerond(int|float $bytes): string
 function ingest_scandir(Log $log, string $map, ?int $max = null): array
 {
     $respons = [];
-    foreach (scandir($map) as $bestandsnaam) {
+    foreach (fs(\scandir($map)) as $bestandsnaam) {
         $pad = path_join($map, $bestandsnaam);
         if (!is_bestand_klaar($pad)) {
             $log->notice(
@@ -579,11 +473,7 @@ function strftime_intl(
         timeType: $timeType,
         pattern: $pattern,
     );
-    $res = $formatter->format($dt);
-    if ($res === false) {
-        throw SafeException::createFromPhpError();
-    }
-    return $res;
+    return fs($formatter->format($dt));
 }
 
 /**
@@ -592,7 +482,7 @@ function strftime_intl(
  *
  * @param $mime
  *
- * @throws GLDException Als het mimetype niet in de lijst staat.
+ * @throws \RuntimeException Als het mimetype niet in de lijst staat.
  */
 function mime2ext(string $mime): string
 {
@@ -786,7 +676,7 @@ function mime2ext(string $mime): string
     if (\array_key_exists($mime, $mime_map)) {
         return $mime_map[$mime];
     } else {
-        throw new GLDException("Onbekend mimetype: \"{$mime}\"");
+        throw new \RuntimeException("Onbekend mimetype: \"{$mime}\"");
     }
 }
 
@@ -800,8 +690,8 @@ function mime2ext(string $mime): string
 function get_extensie_uit_type(string $pad): string
 {
     try {
-        return mime2ext(mime_content_type($pad));
-    } catch (GLDException $e) {
+        return mime2ext(fs(mime_content_type($pad)));
+    } catch (\RuntimeException) {
         return \pathinfo($pad, \PATHINFO_EXTENSION);
     }
 }
@@ -895,7 +785,7 @@ function unlink_safe(?string $filename = null): void
  *
  * @return string Antwoord.
  *
- * @throws GLDException Als de gebruikersinvoer leeg is, $mag_leeg false is en
+ * @throws \RuntimeException Als de gebruikersinvoer leeg is, $mag_leeg false is en
  * $default leeg is.
  */
 function readline_met_default(
@@ -917,7 +807,7 @@ function readline_met_default(
         $ans = $default;
     }
     if ($ans === '' && !$mag_leeg) {
-        throw new GLDException('De invoer mag niet leeg zijn.');
+        throw new \RuntimeException('De invoer mag niet leeg zijn.');
     }
     return $ans;
 }
@@ -933,7 +823,7 @@ function get_running_script_path(): string
 /**
  * Geeft het mimetype van een blob.
  *
- * @throws \gldstdlib\safe\SafeException
+ * @throws PhpErrorException
  */
 function blob_mime_content_type(string $data): string
 {
@@ -944,31 +834,31 @@ function blob_mime_content_type(string $data): string
 /**
  * Trimfunctie die ook non-breaking spaces verwijdert.
  *
- * @throws \gldstdlib\safe\PcreException
+ * @throws PhpErrorException
  */
 function ltrim_nbsp(string $string): string
 {
-    return preg_replace('~^[\s\x00]+~u', '', $string);
+    return ns(\preg_replace('~^[\s\x00]+~u', '', $string));
 }
 
 /**
  * Trimfunctie die ook non-breaking spaces verwijdert.
  *
- * @throws \gldstdlib\safe\PcreException
+ * @throws PhpErrorException
  */
 function rtrim_nbsp(string $string): string
 {
-    return preg_replace('~[\s\x00]+$~u', '', $string);
+    return ns(\preg_replace('~[\s\x00]+$~u', '', $string));
 }
 
 /**
  * Trimfunctie die ook non-breaking spaces verwijdert.
  *
- * @throws \gldstdlib\safe\PcreException
+ * @throws PhpErrorException
  */
 function trim_nbsp(string $string): string
 {
-    return preg_replace('~^[\s\x00]+|[\s\x00]+$~u', '', $string);
+    return ns(\preg_replace('~^[\s\x00]+|[\s\x00]+$~u', '', $string));
 }
 
 /**
@@ -979,19 +869,18 @@ function trim_nbsp(string $string): string
 function url_bestaat(string $url): bool
 {
     try {
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            \CURLOPT_URL => $url,
+        $ch = fs(\curl_init($url));
+        fs(\curl_setopt_array($ch, [
             \CURLOPT_HEADER => true,
             \CURLOPT_NOBODY => true,
             \CURLOPT_RETURNTRANSFER => true,
             \CURLOPT_FOLLOWLOCATION => true,
-        ]);
-        curl_exec($ch);
+        ]));
+        fs(\curl_exec($ch));
         $http_code = \curl_getinfo($ch)['http_code'];
         $ch = null;
         return $http_code >= 200 && $http_code < 300;
-    } catch (\gldstdlib\safe\CurlException) {
+    } catch (PhpErrorException) {
         return false;
     }
 }
@@ -1041,9 +930,9 @@ function guzzle_get_contents(string $url, int $timeout = 30): string
  *
  * @return float Grootte in bytes.
  *
- * @throws GLDException als de Content-Length header ontbreekt.
- * @throws GLDException als de Content-Length header ongeldig is.
  * @throws \GuzzleHttp\Exception\GuzzleException
+ * @throws \RuntimeException als de Content-Length header ontbreekt.
+ * @throws \RuntimeException als de Content-Length header ongeldig is.
  */
 function guzzle_get_size(string $url, int $timeout = 30): float
 {
@@ -1056,11 +945,11 @@ function guzzle_get_size(string $url, int $timeout = 30): float
     $response = $client->head($url);
     $lengths = $response->getHeader('Content-Length');
     if (\count($lengths) === 0) {
-        throw new GLDException("Header Content-Length ontbreekt in {$url}");
+        throw new \RuntimeException("Header Content-Length ontbreekt in {$url}");
     }
     $length = $lengths[0];
     if (!\is_numeric($length)) {
-        throw new GLDException("Ongeldige Content-Length header in {$url}: {$length}");
+        throw new \RuntimeException("Ongeldige Content-Length header in {$url}: {$length}");
     }
     return (float)$length;
 }
@@ -1078,14 +967,14 @@ function guzzle_get_size(string $url, int $timeout = 30): float
  *
  * @return string Het geparste telefoonnummer.
  *
- * @throws GLDException Bij een ongeldig telefoonnummer.
+ * @throws \RuntimeException Bij een ongeldig telefoonnummer.
  */
 function parse_telefoonnummer(string $telefoonnummer): string
 {
     if (\strlen($telefoonnummer) < 4) {
-        throw new GLDException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
     }
-    $telefoonnummer = preg_replace('~[^+0-9]~', '', $telefoonnummer);
+    $telefoonnummer = ns(\preg_replace('~[^+0-9]~', '', $telefoonnummer));
     if (\substr($telefoonnummer, 0, 2) === '00') {
         // Handmatige uitbelcode
         $telefoonnummer = '+' . \substr($telefoonnummer, 2);
@@ -1100,17 +989,17 @@ function parse_telefoonnummer(string $telefoonnummer): string
     }
     if (\substr($telefoonnummer, 0, 3) === '+31') {
         // Nederlands nummer
-        if (preg_match('~^\+31([1-5][0-9]|6[1-5]|68|7[0-9]|80|82|84|85|87|88|91)[0-9]{7}$~', $telefoonnummer) === 1) {
+        if (fs(\preg_match('~^\+31([1-5][0-9]|6[1-5]|68|7[0-9]|80|82|84|85|87|88|91)[0-9]{7}$~', $telefoonnummer)) === 1) {
             return $telefoonnummer;
         } else {
-            throw new GLDException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+            throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
         }
     }
-    if (preg_match('~^\+[0-9]{8,15}$~', $telefoonnummer) === 1) {
+    if (fs(\preg_match('~^\+[0-9]{8,15}$~', $telefoonnummer)) === 1) {
             // Internationaal nummer
             return $telefoonnummer;
     } else {
-        throw new GLDException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
     }
 }
 
@@ -1132,7 +1021,7 @@ function format_telefoonnummer(string $telefoonnummer): string
     ];
     foreach ($patronen as $patroon) {
         $m = [];
-        if (preg_match($patroon, $telefoonnummer, $m)) {
+        if (fs(\preg_match($patroon, $telefoonnummer, $m))) {
             \array_shift($m);
             return \implode(' ', $m);
         }
@@ -1185,13 +1074,12 @@ function vervang_bestandsnaam_tekens(string $string): string
  *
  * @return T
  *
- * @throws safe\SafeException If $value is null.
+ * @throws PhpErrorException If $value is null.
  */
-function ns($value)
+function ns(mixed $value): mixed
 {
-    \error_clear_last();
     if ($value === null) {
-        throw safe\SafeException::createFromPhpError();
+        throw new PhpErrorException('Unexpected null value');
     }
     return $value;
 }
@@ -1207,13 +1095,37 @@ function ns($value)
  *
  * @return T
  *
- * @throws safe\SafeException If $value is false.
+ * @throws PhpErrorException If $value is false.
  */
-function fs($value)
+function fs(mixed $value): mixed
 {
-    \error_clear_last();
     if ($value === false) {
-        throw safe\SafeException::createFromPhpError();
+        throw new PhpErrorException('Unexpected false value');
+    }
+    return $value;
+}
+
+/**
+ * False_and_null_safe
+ *
+ * Wrapper function for functions that return false or null in case of an error.
+ *
+ * @template T
+ *
+ * @param T|false|null $value
+ *
+ * @return T
+ *
+ * @throws PhpErrorException If $value is false or null.
+ */
+function fns(mixed $value): mixed
+{
+    if ($value === false || $value === null) {
+        throw new PhpErrorException(
+            $value === false
+                ? 'Unexpected false value'
+                : 'Unexpected null value',
+        );
     }
     return $value;
 }
@@ -1245,7 +1157,7 @@ function fs($value)
  * recipients (optional)
  * @param EmailAddress|string|null $reply_to Reply-To address (optional)
  *
- * @throws GLDException
+ * @throws \RuntimeException
  */
 function build_mail(
     PHPMailer $mail,
@@ -1267,7 +1179,7 @@ function build_mail(
     }
 
     if ($text_message === null && $html_message === null) {
-        throw new GLDException(
+        throw new \RuntimeException(
             'No plaintext or HTML message provided',
         );
     }
@@ -1343,7 +1255,7 @@ function build_mail(
  * recipients (optional)
  * @param EmailAddress|string|null $reply_to Reply-To address (optional)
  *
- * @throws GLDException
+ * @throws \RuntimeException
  */
 function send_mail(
     EmailAddress|array|string $to,
@@ -1373,10 +1285,10 @@ function send_mail(
         );
 
         if (!$mail->send()) {
-            throw new GLDException();
+            throw new \RuntimeException();
         }
     } catch (\Throwable $e) {
-        throw new GLDException(
+        throw new \RuntimeException(
             "Failed to send email: {$mail->ErrorInfo}",
             $e->getCode(),
             $e,
@@ -1453,7 +1365,7 @@ function add_mail_attachment_data(
         if (!isset($mimetype)) {
             try {
                 $mimetype = blob_mime_content_type($data);
-            } catch (\gldstdlib\safe\SafeException) {
+            } catch (PhpErrorException) {
                 $mimetype = 'application/octet-stream';
             }
         }

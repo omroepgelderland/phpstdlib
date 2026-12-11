@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace gldstdlib\exception;
 
-class TypeException extends GLDException
+class TypeException extends \RuntimeException
 {
     /**
      * @throws self

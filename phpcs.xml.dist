@@ -15,9 +15,6 @@
     <rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
         <exclude-pattern>*/exceptions.php$</exclude-pattern>
     </rule>
-    <rule ref="SlevomatCodingStandard.Commenting.DocCommentSpacing">
-        <exclude-pattern>*/src/safe/*</exclude-pattern>
-    </rule>
     <rule ref="SlevomatCodingStandard.TypeHints.ParameterTypeHint">
         <exclude-pattern>*/tests/*</exclude-pattern>
     </rule>

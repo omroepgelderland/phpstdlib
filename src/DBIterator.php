@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace gldstdlib;
 
-use gldstdlib\exception\GLDException;
 use gldstdlib\exception\TypeException;
-
-use function gldstdlib\safe\json_decode;
 
 /**
  * Iterator voor het maken van objecten uit ID’s uit de database.
@@ -42,7 +39,7 @@ class DBIterator implements \Iterator
     public function current(): mixed
     {
         if ($this->current_value === null) {
-            throw new GLDException();
+            throw new \RuntimeException();
         }
         return $this->current_value;
     }
@@ -65,12 +62,12 @@ class DBIterator implements \Iterator
     }
 
     /**
-     * @throws GLDException
+     * @throws \RuntimeException
      */
     public function rewind(): void
     {
         if ($this->position !== 0) {
-            throw new GLDException(
+            throw new \RuntimeException(
                 'Kan iterator niet terugspoelen. Voer een nieuwe query uit.',
             );
         }
@@ -96,7 +93,7 @@ class DBIterator implements \Iterator
             case 'float':
                 return filter_float($value);
             case 'json':
-                $json = json_decode((string)$value);
+                $json = fs(\json_decode((string)$value));
                 if (!\is_object($json)) {
                     TypeException::throw_unexpected('object', \gettype($json));
                 }

@@ -8,8 +8,6 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 
-use function gldstdlib\safe\json_decode;
-
 /**
  * Client voor openai via http. De community client in Composer heeft PHP 8.2
  * nodig.
@@ -83,7 +81,7 @@ final class OpenAIClient
             throw new \RuntimeException("OpenAI API returned status {$status}");
         }
 
-        $data = json_decode((string)$response->getBody(), true);
+        $data = fs(\json_decode((string)$response->getBody(), true));
 
         if (\is_array($data) && \is_array($data['output'])) {
             $outputs = \array_filter(

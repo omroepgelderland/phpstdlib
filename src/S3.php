@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace gldstdlib;
 
 use gldstdlib\exception\EmptyFileException;
-use gldstdlib\exception\GLDException;
-use gldstdlib\safe\FilesystemException;
-
-use function gldstdlib\safe\file_get_contents;
-use function gldstdlib\safe\file_put_contents;
-use function gldstdlib\safe\filesize;
+use gldstdlib\exception\FilesystemException;
 
 /**
  * Abstractielaag voor Amazon S3 Blue Billywig CDN.
@@ -177,9 +172,9 @@ class S3
                 "\"{$lokaal_pad}\" kan niet worden herkend als regulier bestand",
             );
         }
-        if (filesize($lokaal_pad) === 0) {
+        if (\filesize($lokaal_pad) === 0) {
             \clearstatcache(true);
-            if (filesize($lokaal_pad) === 0) {
+            if (\filesize($lokaal_pad) === 0) {
                 throw new EmptyFileException(
                     "\"{$lokaal_pad}\" is een leeg bestand",
                 );
@@ -203,7 +198,7 @@ class S3
             $parameters['state'] = $state;
         }
         if (isset($progress_callback)) {
-            $progress = new S3MultipartProgress(filesize($lokaal_pad), $progress_callback);
+            $progress = new S3MultipartProgress(fs(\filesize($lokaal_pad)), $progress_callback);
             $parameters['before_upload'] = [$progress, 'before_upload'];
         }
         $uploader = new \Aws\S3\MultipartUploader(
@@ -294,7 +289,7 @@ class S3
      */
     public function get_contents(string $remote_pad): string
     {
-        return file_get_contents($this->get_stream_wrapper($remote_pad));
+        return fs(file_get_contents($this->get_stream_wrapper($remote_pad)));
     }
 
     /**
@@ -307,7 +302,7 @@ class S3
      */
     public function put_contents(string $remote_pad, mixed $data): int
     {
-        return file_put_contents($this->get_stream_wrapper($remote_pad), $data);
+        return fs(\file_put_contents($this->get_stream_wrapper($remote_pad), $data));
     }
 
     /**
@@ -540,7 +535,7 @@ class S3
      * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
      * zonder slash voor relatief aan de projectmap.
      *
-     * @throws GLDException
+     * @throws \RuntimeException
      */
     public function get_filesize(string $remote_pad): int
     {
@@ -548,7 +543,7 @@ class S3
         if (\is_int($res)) {
             return $res;
         } else {
-            throw new GLDException();
+            throw new \RuntimeException();
         }
     }
 }

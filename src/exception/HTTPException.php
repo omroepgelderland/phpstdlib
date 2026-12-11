@@ -7,6 +7,6 @@ namespace gldstdlib\exception;
 /**
  * Bij HTTP-foutcodes in GuzzleHttp requests.
  */
-class HTTPException extends GLDException
+class HTTPException extends \RuntimeException
 {
 }

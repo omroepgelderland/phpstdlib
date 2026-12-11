@@ -4,6 +4,6 @@ declare(strict_types=1);
 
 namespace gldstdlib\exception;
 
-class YourlsException extends GLDException
+class YourlsException extends \RuntimeException
 {
 }

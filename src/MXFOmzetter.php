@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace gldstdlib;
 
-use gldstdlib\exception\GLDException;
 use gldstdlib\exception\MXFOmzetterException;
 
 /**
@@ -65,11 +64,11 @@ class MXFOmzetter
             && $audio_rechts instanceof \FFMpeg\FFProbe\DataMapping\Stream
             )
         ) {
-            throw new GLDException('ffmpeg stream verwacht');
+            throw new \RuntimeException('ffmpeg stream verwacht');
         }
         $audio_codec_name = $audio_links->get('codec_name');
         if (!\is_string($audio_codec_name)) {
-            throw new GLDException('string verwacht');
+            throw new \RuntimeException('string verwacht');
         }
         $this->audio_codec_name = $audio_codec_name;
         if ($audio_links->get('channels') !== 1 || $audio_rechts->get('channels') !== 1) {

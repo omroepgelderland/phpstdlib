@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace gldstdlib;
 
-use gldstdlib\exception\GLDException;
-
 /**
  * Iterator voor het maken van objecten uit ID’s uit de database.
  *
@@ -45,7 +43,7 @@ class DBObjectIterator implements \Iterator
     public function current(): object
     {
         if ($this->current_object === null) {
-            throw new GLDException();
+            throw new \RuntimeException();
         }
         return $this->current_object;
     }
@@ -68,12 +66,12 @@ class DBObjectIterator implements \Iterator
     }
 
     /**
-     * @throws GLDException
+     * @throws \RuntimeException
      */
     public function rewind(): void
     {
         if ($this->position !== 0) {
-            throw new GLDException(
+            throw new \RuntimeException(
                 'Kan iterator niet terugspoelen. Voer een nieuwe query uit.',
             );
         }
