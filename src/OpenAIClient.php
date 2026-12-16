@@ -63,7 +63,7 @@ final class OpenAIClient
      *
      * @throws \RuntimeException on non-2xx or unexpected payload
      */
-    public function get_struct_response(
+    public function getStructResponse(
         array $payload,
         int $timeout = 0,
     ): string {

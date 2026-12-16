@@ -9,7 +9,7 @@ class TypeException extends \RuntimeException
     /**
      * @throws self
      */
-    public static function throw_unexpected(string $expected, string $actual): never
+    public static function throwUnexpected(string $expected, string $actual): never
     {
         throw new self("Verkeerd type. Verwachtte {$expected} maar was {$actual}");
     }
@@ -17,7 +17,7 @@ class TypeException extends \RuntimeException
     /**
      * @throw self
      */
-    public static function throw_invalid(string $type): never
+    public static function throwInvalid(string $type): never
     {
         throw new self("Ongeldig type: {$type}");
     }

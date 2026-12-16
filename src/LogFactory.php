@@ -25,7 +25,7 @@ class LogFactory
     /**
      * @param ?MailInfoType $mail_info
      */
-    public function create_log(
+    public function createLog(
         ?Level $level = null,
         ?string $log_dir = null,
         ?string $filename = null,

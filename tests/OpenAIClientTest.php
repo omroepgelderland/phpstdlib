@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 final class OpenAIClientTest extends TestCase
 {
-    private function get_schema(): array
+    private function getSchema(): array
     {
         return [
             'type' => 'json_schema',
@@ -38,14 +38,14 @@ final class OpenAIClientTest extends TestCase
         ];
     }
 
-    private function get_payload(string $model, ?string $reasoning = null): array
+    private function getPayload(string $model, ?string $reasoning = null): array
     {
         $payload = [
             'input' => 'input',
             'instructions' => 'system instruction',
             'model' => $model,
             'text' => [
-                'format' => $this->get_schema(),
+                'format' => $this->getSchema(),
             ],
         ];
 
@@ -58,7 +58,7 @@ final class OpenAIClientTest extends TestCase
         return $payload;
     }
 
-    public function test_get_struct_response_success_gpt_no_reasoning(): void
+    public function testGetStructResponseSuccessGptNoReasoning(): void
     {
         $test_json = \json_encode([
             'is_geldig' => false,
@@ -96,13 +96,13 @@ final class OpenAIClientTest extends TestCase
 
         $api = new OpenAIClient('fake-key', $client);
 
-        $data = $api->get_struct_response(
-            $this->get_payload('gpt-4.1-mini'),
+        $data = $api->getStructResponse(
+            $this->getPayload('gpt-4.1-mini'),
         );
         $this->assertJsonStringEqualsJsonString($test_json, $data);
     }
 
-    public function test_get_struct_response_success_reasoning(): void
+    public function testGetStructResponseSuccessReasoning(): void
     {
         $test_json = \json_encode([
             'is_geldig' => false,
@@ -145,8 +145,8 @@ final class OpenAIClientTest extends TestCase
 
         $api = new OpenAIClient('fake-key', $client);
 
-        $data = $api->get_struct_response(
-            $this->get_payload('gpt-5-nano', 'medium'),
+        $data = $api->getStructResponse(
+            $this->getPayload('gpt-5-nano', 'medium'),
         );
         $this->assertJsonStringEqualsJsonString($test_json, $data);
     }
@@ -166,8 +166,8 @@ final class OpenAIClientTest extends TestCase
         $this->expectExceptionMessage('HTTP request to OpenAI failed');
 
         // Act
-        $api->get_struct_response(
-            $this->get_payload('gpt-4.1-mini'),
+        $api->getStructResponse(
+            $this->getPayload('gpt-4.1-mini'),
         );
     }
 }

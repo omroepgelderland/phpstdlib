@@ -59,7 +59,7 @@ class DB
      *
      * @throws \PDOException
      */
-    public function get_db(): Medoo
+    public function getDB(): Medoo
     {
         return $this->db ??= new Medoo([
             'type' => 'mariadb',
@@ -72,7 +72,7 @@ class DB
      * Geeft een Medoo-object in testmode. Deze genereert SQL-queries maar voert
      * deze niet uit en maakt geen verbinding met de database.
      */
-    protected function get_dummy_db(): Medoo
+    protected function getDummyDB(): Medoo
     {
         return new Medoo([
             'type' => 'mariadb',
@@ -85,9 +85,9 @@ class DB
     /**
      * Geeft het onderliggende PDO-object.
      */
-    public function get_pdo(): \PDO
+    public function getPDO(): \PDO
     {
-        return ns($this->get_db()->pdo);
+        return ns($this->getDB()->pdo);
     }
 
     /**
@@ -95,10 +95,10 @@ class DB
      *
      * @throws \PDOException Als autocommit niet uitgezet kan worden.
      */
-    public function begin_transaction(): void
+    public function beginTransaction(): void
     {
-        if (!$this->get_pdo()->beginTransaction()) {
-            $this->throw_exception_db();
+        if (!$this->getPDO()->beginTransaction()) {
+            $this->throwExceptionDB();
         }
     }
 
@@ -109,8 +109,8 @@ class DB
      */
     public function commit(): void
     {
-        if (!$this->get_pdo()->commit()) {
-            $this->throw_exception_db();
+        if (!$this->getPDO()->commit()) {
+            $this->throwExceptionDB();
         }
     }
 
@@ -118,9 +118,9 @@ class DB
      * Geeft aan of er een open transaction is. Als autocommit aan staat is dit
      * niet zo.
      */
-    public function in_transaction(): bool
+    public function inTransaction(): bool
     {
-        return $this->get_pdo()->inTransaction();
+        return $this->getPDO()->inTransaction();
     }
 
     /**
@@ -130,8 +130,8 @@ class DB
      */
     public function rollback(): void
     {
-        if (!$this->get_pdo()->rollBack()) {
-            $this->throw_exception_db();
+        if (!$this->getPDO()->rollBack()) {
+            $this->throwExceptionDB();
         }
     }
 
@@ -142,9 +142,9 @@ class DB
      *
      * @return string Omgezette string
      */
-    public function escape_string(string $str): string
+    public function escapeString(string $str): string
     {
-        return $this->get_db()->quote($str);
+        return $this->getDB()->quote($str);
     }
 
     /**
@@ -158,9 +158,9 @@ class DB
      */
     public function query(string $statement, array $map = []): \PDOStatement
     {
-        $res = $this->get_db()->query($statement, $map);
+        $res = $this->getDB()->query($statement, $map);
         if ($res === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return $res;
     }
@@ -175,13 +175,13 @@ class DB
      *
      * @return string Query.
      */
-    private function get_select_query(
+    private function getSelectQuery(
         string $table,
         string|array|\Medoo\Raw $columns,
         array $where = [],
         array $join = [],
     ): string {
-        $dummy_db = $this->get_dummy_db();
+        $dummy_db = $this->getDummyDB();
         if (\count($where) + \count($join) === 0) {
             // @phpstan-ignore-next-line
             $dummy_db->select($table, $columns);
@@ -205,7 +205,7 @@ class DB
      *
      * @return array<array<mixed>>
      */
-    private function execute_select_query(
+    private function executeSelectQuery(
         string $table,
         string|array|\Medoo\Raw $columns,
         array $where = [],
@@ -213,17 +213,17 @@ class DB
     ): array {
         if (\count($where) + \count($join) === 0) {
             // @phpstan-ignore-next-line
-            $res = $this->get_db()->select($table, $columns);
+            $res = $this->getDB()->select($table, $columns);
         } elseif (\count($join) === 0) {
             // @phpstan-ignore-next-line
-            $res = $this->get_db()->select($table, $columns, $where);
+            $res = $this->getDB()->select($table, $columns, $where);
         } else {
             // @phpstan-ignore-next-line
-            $res = $this->get_db()->select($table, $join, $columns, $where);
+            $res = $this->getDB()->select($table, $join, $columns, $where);
         }
         /** @var ?array<array<mixed>> $res */
         if ($res === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return $res;
     }
@@ -246,7 +246,7 @@ class DB
      * @throws SQLException Als de query mislukt.
      * @throws SQLNoResultException Als er geen resultaat is.
      */
-    public function select_single(
+    public function selectSingle(
         string $table,
         string|\Medoo\Raw $column,
         array $where,
@@ -255,19 +255,19 @@ class DB
     ): mixed {
         if (\count($join) === 0) {
             // @phpstan-ignore-next-line
-            $res = $this->get_db()->get($table, null, $column, $where);
+            $res = $this->getDB()->get($table, null, $column, $where);
         } else {
             // @phpstan-ignore-next-line
-            $res = $this->get_db()->get($table, $join, $column, $where);
+            $res = $this->getDB()->get($table, $join, $column, $where);
         }
         if ($res === null && !$this->has($table, $where, $join)) {
             throw new SQLNoResultException(\sprintf(
                 'Geen resultaat bij query: "%s"',
-                $this->get_db()->last(),
+                $this->getDB()->last(),
             ));
         }
         if ($res === null && !$nullable) {
-            $last = $this->get_db()->last();
+            $last = $this->getDB()->last();
             throw new NullException(
                 "respons null bij query \"{$last}\"",
             );
@@ -288,19 +288,19 @@ class DB
      *
      * @return DBIterator<T> Resultaat.
      */
-    public function select_column(
+    public function selectColumn(
         string $type,
         string $table,
         string|\Medoo\Raw $column,
         array $where = [],
         array $join = [],
     ): DBIterator {
-        $querystring = $this->get_select_query($table, $column, $where, $join);
+        $querystring = $this->getSelectQuery($table, $column, $where, $join);
 
-        $statement = $this->get_db()->query($querystring);
+        $statement = $this->getDB()->query($querystring);
 
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return new DBIterator($type, $statement);
     }
@@ -317,13 +317,13 @@ class DB
      *
      * @throws SQLNoResultException Als er geen resultaat is.
      */
-    public function select_row(
+    public function selectRow(
         string $table,
         array|string|\Medoo\Raw $columns,
         array $where = [],
         array $join = [],
     ): array {
-        $res = $this->execute_select_query($table, $columns, $where, $join);
+        $res = $this->executeSelectQuery($table, $columns, $where, $join);
         if (\count($res) === 0) {
             throw new SQLNoResultException();
         }
@@ -339,18 +339,18 @@ class DB
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
      */
-    public function select_pdo(
+    public function selectPDO(
         string $table,
         string|array|\Medoo\Raw $columns,
         array $where = [],
         array $join = [],
     ): \PDOStatement {
-        $querystring = $this->get_select_query($table, $columns, $where, $join);
+        $querystring = $this->getSelectQuery($table, $columns, $where, $join);
 
-        $statement = $this->get_db()->query($querystring);
+        $statement = $this->getDB()->query($querystring);
 
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return $statement;
     }
@@ -371,7 +371,7 @@ class DB
         array $where = [],
         array $join = [],
     ): array {
-        return $this->execute_select_query($table, $columns, $where, $join);
+        return $this->executeSelectQuery($table, $columns, $where, $join);
     }
 
     /**
@@ -397,7 +397,7 @@ class DB
      * @throws SQLException Als de query mislukt.
      * @throws SQLNoResultException Als er geen resultaat is.
      */
-    public function select_objecten(
+    public function selectObjects(
         $object_type,
         string $table,
         string|\Medoo\Raw $column,
@@ -405,12 +405,12 @@ class DB
         array $join = [],
         mixed ...$args,
     ): DBObjectIterator {
-        $querystring = $this->get_select_query($table, $column, $where, $join);
+        $querystring = $this->getSelectQuery($table, $column, $where, $join);
 
-        $statement = $this->get_db()->query($querystring);
+        $statement = $this->getDB()->query($querystring);
 
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return new DBObjectIterator($object_type, $statement, ...$args);
     }
@@ -439,7 +439,7 @@ class DB
      * @throws SQLException Als de query mislukt.
      * @throws SQLNoResultException Als er geen resultaat is.
      */
-    public function select_object(
+    public function selectObject(
         $object_type,
         string $table,
         string|\Medoo\Raw $column,
@@ -447,7 +447,7 @@ class DB
         array $join = [],
         mixed ...$args,
     ) {
-        $id = $this->select_single($table, $column, $where, $join, false);
+        $id = $this->selectSingle($table, $column, $where, $join, false);
         return new $object_type($id, ...$args);
     }
 
@@ -461,9 +461,9 @@ class DB
     public function has(string $table, array $where, array $join = []): bool
     {
         if (\count($join) > 0) {
-            return $this->get_db()->has($table, $join, $where);
+            return $this->getDB()->has($table, $join, $where);
         } else {
-            return $this->get_db()->has($table, $where);
+            return $this->getDB()->has($table, $where);
         }
     }
 
@@ -484,21 +484,21 @@ class DB
     public function insert(string $table, array $values): int|string
     {
         try {
-            $statement = $this->get_db()->insert($table, $values);
+            $statement = $this->getDB()->insert($table, $values);
         } catch (\PDOException $e) {
-            $this->verwerk_pdo_exception($e);
+            $this->handlePDOException($e);
         }
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
 
         if ($statement->rowCount() === 0) {
             throw new SQLException(\sprintf(
                 'Toevoegen van rij mislukt. Query: "%s"',
-                $this->get_db()->last(),
+                $this->getDB()->last(),
             ));
         }
-        $id = $this->get_db()->id();
+        $id = $this->getDB()->id();
         if ($id === null) {
             throw new SQLException();
         }
@@ -518,9 +518,9 @@ class DB
      * @return DBInsertUpdateResultType Object met informatie over de uitgevoerde actie en het
      * resultaat.
      */
-    public function insert_update(string $table, array $values): object
+    public function insertUpdate(string $table, array $values): object
     {
-        $dummy_db = $this->get_dummy_db();
+        $dummy_db = $this->getDummyDB();
         $dummy_db->insert($table, $values);
         $insert_str = $dummy_db->queryString;
         $dummy_db->update($table, $values);
@@ -528,10 +528,10 @@ class DB
         $update_str = \explode(' SET ', $update_str, 2)[1];
         $query = "{$insert_str} ON DUPLICATE KEY UPDATE {$update_str};";
 
-        $statement = $this->get_db()->query($query);
+        $statement = $this->getDB()->query($query);
 
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
 
         $aantal = $statement->rowCount();
@@ -539,7 +539,7 @@ class DB
             'actie' => $aantal === 1 ? 'insert' : 'update',
             'veranderd' => $aantal > 0,
         ];
-        $id = $this->get_db()->id();
+        $id = $this->getDB()->id();
         if ($aantal > 0 && isset($id)) {
             $respons['id'] = $id;
         }
@@ -565,9 +565,9 @@ class DB
         array $data,
         array $where,
     ): int {
-        $statement = $this->get_db()->update($table, $data, $where);
+        $statement = $this->getDB()->update($table, $data, $where);
         if ($statement === null) {
-            $this->throw_exception_db();
+            $this->throwExceptionDB();
         }
         return $statement->rowCount();
     }
@@ -579,10 +579,10 @@ class DB
      *
      * @throws SQLException
      */
-    private function throw_exception_db(?string $msg = null): never
+    private function throwExceptionDB(?string $msg = null): never
     {
-        [$sqlstate_code, $mysql_code, $info_msg] = $this->get_pdo()->errorInfo();
-        $error = $this->get_db()->error ?? $info_msg;
+        [$sqlstate_code, $mysql_code, $info_msg] = $this->getPDO()->errorInfo();
+        $error = $this->getDB()->error ?? $info_msg;
 
         $msg_delen = [];
         if ($msg !== null) {
@@ -594,23 +594,23 @@ class DB
         if ($mysql_code !== null && $mysql_code > 0) {
             $msg_delen[] = \sprintf('Errornummer %d', $mysql_code);
         }
-        if ($this->get_db()->last() !== null) {
-            $msg_delen[] = \sprintf('Query: "%s"', $this->get_db()->last());
+        if ($this->getDB()->last() !== null) {
+            $msg_delen[] = \sprintf('Query: "%s"', $this->getDB()->last());
         }
         $e_msg = \implode('; ', $msg_delen);
-        $this->throw_exception($e_msg, $mysql_code);
+        $this->throwException($e_msg, $mysql_code);
     }
 
     /**
      * Zet een PDO foutmelding om in een specifieke SQLException.
      */
-    private function verwerk_pdo_exception(\PDOException $e): never
+    private function handlePDOException(\PDOException $e): never
     {
         if ($e->errorInfo === null) {
-            $this->throw_exception();
+            $this->throwException();
         }
         [$sqlstate_code, $mysql_code, $msg] = $e->errorInfo;
-        $this->throw_exception($msg, $mysql_code, $e);
+        $this->throwException($msg, $mysql_code, $e);
     }
 
     /**
@@ -621,7 +621,7 @@ class DB
      *
      * @throws SQLException
      */
-    private function throw_exception(
+    private function throwException(
         string $msg = '',
         int $errno = 0,
         ?\Throwable $previous = null,
@@ -636,10 +636,10 @@ class DB
             case self::ER_DATA_TOO_LONG:
                 throw new SQLDataTooLongException($msg, $errno, $previous);
             case self::CR_SERVER_GONE_ERROR:
-                $this->sluiten();
+                $this->close();
                 throw new SQLServerGoneException($msg, $errno, $previous);
             case self::CR_SERVER_LOST:
-                $this->sluiten();
+                $this->close();
                 throw new SQLServerGoneException($msg, $errno, $previous);
             case self::ER_USER_LOCK_DEADLOCK:
                 throw new SQLLockDeadlockException($msg, $errno, $previous);
@@ -652,7 +652,7 @@ class DB
      * Sluit de database als die open is.
      * Nuttig voor continue processen om niet permanent de database te claimen.
      */
-    public function sluiten(): void
+    public function close(): void
     {
         $this->db = null;
     }

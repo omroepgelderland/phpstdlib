@@ -40,7 +40,7 @@ class EmailAddress
      *
      * @param list<EmailAddress>|list<string> $list
      */
-    public static function create_address_list(array $list): string
+    public static function createAddressList(array $list): string
     {
         if (\count($list) === 0) {
             return '';

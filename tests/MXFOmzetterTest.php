@@ -4,56 +4,56 @@ declare(strict_types=1);
 
 namespace gldstdlib\tests;
 
-use gldstdlib\exception\MXFOmzetterException;
-use gldstdlib\FFMpegMXFFormat;
-use gldstdlib\MXFOmzetter;
+use gldstdlib\exception\MxfConverterException;
+use gldstdlib\FFMpegMxfFormat;
+use gldstdlib\MxfConverter;
 use PHPUnit\Framework\TestCase;
 
-use function gldstdlib\path_join;
+use function gldstdlib\pathJoin;
 
-final class MXFOmzetterTest extends TestCase
+final class MxfConverterTest extends TestCase
 {
-    private function test_callback(
+    private function testCallback(
         \FFMpeg\Media\AdvancedMedia $video,
-        FFMpegMXFFormat $format,
+        FFMpegMxfFormat $format,
         float $percentage,
     ): void {
         $this->assertInstanceOf(\FFMpeg\Media\AdvancedMedia::class, $video);
-        $this->assertInstanceOf(FFMpegMXFFormat::class, $format);
+        $this->assertInstanceOf(FFMpegMxfFormat::class, $format);
         $this->assertIsFloat($percentage);
         $this->assertGreaterThanOrEqual(0, $percentage);
         $this->assertLessThanOrEqual(100, $percentage);
     }
 
-    public function test_exception(): void
+    public function testException(): void
     {
-        $omzetter = new MXFOmzetter(path_join(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
-        $this->expectException(MXFOmzetterException::class);
-        $omzetter->omzetten('/tmp/mxftest.mxf');
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
+        $this->expectException(MxfConverterException::class);
+        $converter->convert('/tmp/mxftest.mxf');
     }
 
-    public function test_dubbel_mono(): void
+    public function testDoubleMono(): void
     {
-        $omzetter = new MXFOmzetter(path_join(__DIR__, '../testdata/mxf_dubbel_mono.mxf'));
-        $this->assertTrue($omzetter->is_dubbel_mono_mxf());
-        $omzetter->omzetten('/tmp/mxftest.mxf', $this->test_callback(...));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_dubbel_mono.mxf'));
+        $this->assertTrue($converter->isDoubleMonoMxf());
+        $converter->convert('/tmp/mxftest.mxf', $this->testCallback(...));
     }
 
-    public function test_dubbel_stereo(): void
+    public function testDoubleStereo(): void
     {
-        $omzetter = new MXFOmzetter(path_join(__DIR__, '../testdata/mxf_dubbel_stereo.mxf'));
-        $this->assertFalse($omzetter->is_dubbel_mono_mxf());
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_dubbel_stereo.mxf'));
+        $this->assertFalse($converter->isDoubleMonoMxf());
     }
 
-    public function test_enkel_mono(): void
+    public function testSingleMono(): void
     {
-        $omzetter = new MXFOmzetter(path_join(__DIR__, '../testdata/mxf_enkel_mono.mxf'));
-        $this->assertFalse($omzetter->is_dubbel_mono_mxf());
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_mono.mxf'));
+        $this->assertFalse($converter->isDoubleMonoMxf());
     }
 
-    public function test_enkel_stereo(): void
+    public function testSingleStereo(): void
     {
-        $omzetter = new MXFOmzetter(path_join(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
-        $this->assertFalse($omzetter->is_dubbel_mono_mxf());
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
+        $this->assertFalse($converter->isDoubleMonoMxf());
     }
 }

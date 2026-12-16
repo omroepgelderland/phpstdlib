@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace gldstdlib;
 
-use gldstdlib\exception\MXFOmzetterException;
+use gldstdlib\exception\MxfConverterException;
 
 /**
  * Class voor het omzetten van een MXF-bestand met twee mono audiostreams voor
@@ -12,11 +12,11 @@ use gldstdlib\exception\MXFOmzetterException;
  *
  * @phpstan-type ProgressCallbackType callable(
  *     \FFMpeg\Media\AdvancedMedia,
- *     FFMpegMXFFormat,
+ *     FFMpegMxfFormat,
  *     float
  * ): void
  */
-class MXFOmzetter
+class MxfConverter
 {
     private string $audio_codec_name;
     private ?bool $is_dubbel_mono_mxf = null;
@@ -36,12 +36,12 @@ class MXFOmzetter
      * - Er zijn twee of meer audiokanalen.
      * - De eerste twee audiokanalen zijn mono.
      */
-    public function is_dubbel_mono_mxf(): bool
+    public function isDoubleMonoMxf(): bool
     {
-        return $this->is_dubbel_mono_mxf ??= $this->is_dubbel_mono_mxf_check();
+        return $this->is_dubbel_mono_mxf ??= $this->isDoubleMonoMxfCheck();
     }
 
-    private function is_dubbel_mono_mxf_check(): bool
+    private function isDoubleMonoMxfCheck(): bool
     {
         $ffprobe = \FFMpeg\FFProbe::create();
         $streams = $ffprobe->streams($this->pad);
@@ -88,10 +88,10 @@ class MXFOmzetter
      *   bijhouden van de voortgang van de omzetting.
      *   Parameters van de callback zijn:
      *   \FFMpeg\Media\AdvancedMedia $video,
-     *   \io_nimbus\FFMpegMXFFormat $format,
+     *   \io_nimbus\FFMpegMxfFormat $format,
      *   float $percentage
      *
-     * @throws MXFOmzetterException Als het invoerbestand niet het juiste formaat
+     * @throws MxfConverterException Als het invoerbestand niet het juiste formaat
      * heeft.
      *
      * ffmpeg
@@ -113,10 +113,10 @@ class MXFOmzetter
      *     -map "[a]"
      *     stereo.mkv
      */
-    public function omzetten(string $doel, ?callable $progress_callback = null): void
+    public function convert(string $doel, ?callable $progress_callback = null): void
     {
-        if (!$this->is_dubbel_mono_mxf()) {
-            throw new MXFOmzetterException("{$this->pad} is geen MXF-bestand met aparte monokanalen");
+        if (!$this->isDoubleMonoMxf()) {
+            throw new MxfConverterException("{$this->pad} is geen MXF-bestand met aparte monokanalen");
         }
         $ffmpeg = \FFMpeg\FFMpeg::create();
         $advanced_media = $ffmpeg->openAdvanced([$this->pad]);
@@ -125,7 +125,7 @@ class MXFOmzetter
             'join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR',
             '[a]',
         );
-        $format = $this->get_format($progress_callback);
+        $format = $this->getFormat($progress_callback);
         if (isset($progress_callback)) {
             // callback aanroepen bij 0%, want ffmpeg doet het niet bij start
             // en einde.
@@ -136,7 +136,7 @@ class MXFOmzetter
             $advanced_media->save();
         } catch (\Throwable $e) {
             // Opruimen bij errors.
-            unlink_safe($doel);
+            unlinkSafe($doel);
             throw $e;
         }
         if (isset($progress_callback)) {
@@ -149,9 +149,9 @@ class MXFOmzetter
     /**
      * @param ?ProgressCallbackType $progress_callback
      */
-    private function get_format(?callable $progress_callback = null): FFMpegMXFFormat
+    private function getFormat(?callable $progress_callback = null): FFMpegMxfFormat
     {
-        $format = new FFMpegMXFFormat($this->audio_codec_name, 'copy');
+        $format = new FFMpegMxfFormat($this->audio_codec_name, 'copy');
         if (isset($progress_callback)) {
             $format->on('progress', $progress_callback);
         }

@@ -27,7 +27,7 @@ class SignalHandler
      * @param $siginfo If operating systems supports siginfo_t structures,
      * this will be an array of signal information dependent on the signal.
      */
-    private function signal_handler(int $signo, mixed $siginfo): void
+    private function signalHandler(int $signo, mixed $siginfo): void
     {
         $this->log->info("Signaal {$signo} ontvangen.");
         $this->exit = true;
@@ -38,7 +38,7 @@ class SignalHandler
      *
      * @return bool True als er een exitstatus is.
      */
-    public function check_exit(): bool
+    public function checkExit(): bool
     {
         \pcntl_signal_dispatch();
         return $this->exit;
@@ -49,9 +49,9 @@ class SignalHandler
      */
     public function install(): void
     {
-        \pcntl_signal(\SIGHUP, $this->signal_handler(...));
-        \pcntl_signal(\SIGTERM, $this->signal_handler(...));
-        \pcntl_signal(\SIGINT, $this->signal_handler(...));
+        \pcntl_signal(\SIGHUP, $this->signalHandler(...));
+        \pcntl_signal(\SIGTERM, $this->signalHandler(...));
+        \pcntl_signal(\SIGINT, $this->signalHandler(...));
     }
 
     /**
@@ -62,7 +62,7 @@ class SignalHandler
     public function sleep(int $seconds): void
     {
         for ($i = 0; $i < $seconds; $i++) {
-            if ($this->check_exit()) {
+            if ($this->checkExit()) {
                 return;
             }
             \sleep(1);

@@ -39,7 +39,7 @@ class Yourls
      * @throws YourlsException
      * @throws YourlsTooManyRequestsException
      */
-    private function get_query(
+    private function getQuery(
         array $params,
         int $pogingen = 3,
     ): string {
@@ -55,7 +55,7 @@ class Yourls
             } elseif ($e->getCode() === 429 && $pogingen > 0) {
                 $this->log?->notice("Yourls too many requests");
                 \sleep(10);
-                return $this->get_query($params, $pogingen - 1);
+                return $this->getQuery($params, $pogingen - 1);
             } elseif ($e->getCode() === 429) {
                 throw new YourlsTooManyRequestsException(
                     $e->getMessage(),
@@ -105,7 +105,7 @@ class Yourls
         }
         if ($pogingen > 0) {
             \sleep(1);
-            return $this->get_query($params, $pogingen - 1);
+            return $this->getQuery($params, $pogingen - 1);
         } elseif (isset($e)) {
             throw $e;
         } else {
@@ -124,15 +124,15 @@ class Yourls
      * @throws YourlsException
      * @throws YourlsTooManyRequestsException
      */
-    public function get_shorturl(string $url, array $url_params = []): string
+    public function getShortUrl(string $url, array $url_params = []): string
     {
-        $url_met_params = maak_url_met_querystring($url, $url_params);
+        $url_met_params = createUrlWithQueryString($url, $url_params);
         $params = [
             'action' => 'shorturl',
             'format' => 'json',
             'url' => $url_met_params,
         ];
-        $shorturl = $this->get_query($params);
+        $shorturl = $this->getQuery($params);
         return \str_replace('http://', 'https://', $shorturl);
     }
 }

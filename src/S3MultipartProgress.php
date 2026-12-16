@@ -37,9 +37,9 @@ class S3MultipartProgress
      * @param \Aws\Command<string, mixed> $command
      * @param $chunk_number
      */
-    public function before_upload(\Aws\Command $command, int $chunk_number): void
+    public function beforeUpload(\Aws\Command $command, int $chunk_number): void
     {
-        $chunk_size = filter_int($command['ContentLength']);
+        $chunk_size = filterInt($command['ContentLength']);
         $this->bytes += $chunk_size;
         ($this->callback)($this->totaal, $this->bytes);
         \gc_collect_cycles();

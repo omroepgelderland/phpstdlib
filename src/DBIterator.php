@@ -85,21 +85,21 @@ class DBIterator implements \Iterator
     {
         switch ($this->type) {
             case 'int':
-                return filter_int($value);
+                return filterInt($value);
             case 'string':
                 return (string)$value;
             case 'bool':
-                return filter_bool($value);
+                return filterBool($value);
             case 'float':
-                return filter_float($value);
+                return filterFloat($value);
             case 'json':
                 $json = fs(\json_decode((string)$value));
                 if (!\is_object($json)) {
-                    TypeException::throw_unexpected('object', \gettype($json));
+                    TypeException::throwUnexpected('object', \gettype($json));
                 }
                 return $json;
             default:
-                TypeException::throw_invalid($this->type);
+                TypeException::throwInvalid($this->type);
         }
     }
 }

@@ -8,7 +8,7 @@ function php_codesniffer() {
         if [[ $ans != "y" ]]; then
             return 1
         else
-            vendor/bin/phpcs "${options[@]}" || return $?
+            vendor/bin/phpcbf "${options[@]}" || return $?
         fi
     fi
 }

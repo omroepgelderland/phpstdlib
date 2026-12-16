@@ -45,41 +45,41 @@ class Log
         $this->level = $level;
         $this->log_dir = $log_dir;
         $this->mail_info = $mail_info;
-        $this->maak_logger(
-            $filename ?? \pathinfo(get_running_script_path())['filename'],
+        $this->createLogger(
+            $filename ?? \pathinfo(getRunningScriptPath())['filename'],
         );
     }
 
     /**
      * Initialiseert logger. Roep deze ook aan als de bestandsnaam is veranderd.
      */
-    private function maak_logger(string $filename): void
+    private function createLogger(string $filename): void
     {
         $this->filename = $filename;
         $this->logger = new Logger($this->filename);
-        $this->add_handlers();
+        $this->addHandlers();
     }
 
     /**
      * Regelt uitvoerstreams.
      */
-    private function add_handlers(): void
+    private function addHandlers(): void
     {
         // Output naar commandline
-        if (is_cli()) {
+        if (isCli()) {
             $handler = new StreamHandler('php://output', $this->level);
             $this->logger->pushHandler($handler);
         }
 
         // Bestandslog
         // Altijd naar bestand schrijven, ook als scripts interactief wordt uitgevoerd.
-        $file_handler = new StreamHandler($this->get_path(), $this->level, filePermission:0664);
+        $file_handler = new StreamHandler($this->getPath(), $this->level, filePermission:0664);
         $this->logger->pushHandler($file_handler);
 
         // Logs per errortype
         $notice_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors5_notice'),
+                $this->getPath('errors5_notice'),
                 Level::Notice,
                 filePermission:0664,
             ),
@@ -88,7 +88,7 @@ class Log
         $this->logger->pushHandler($notice_filter_handler);
         $warn_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors4_warn'),
+                $this->getPath('errors4_warn'),
                 Level::Notice,
                 filePermission:0664,
             ),
@@ -97,7 +97,7 @@ class Log
         $this->logger->pushHandler($warn_filter_handler);
         $error_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors3_err'),
+                $this->getPath('errors3_err'),
                 Level::Notice,
                 filePermission:0664,
             ),
@@ -106,7 +106,7 @@ class Log
         $this->logger->pushHandler($error_filter_handler);
         $crit_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors2_crit'),
+                $this->getPath('errors2_crit'),
                 Level::Notice,
                 filePermission:0664,
             ),
@@ -115,7 +115,7 @@ class Log
         $this->logger->pushHandler($crit_filter_handler);
         $alert_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors1_alert'),
+                $this->getPath('errors1_alert'),
                 Level::Notice,
                 filePermission:0664,
             ),
@@ -124,14 +124,14 @@ class Log
         $this->logger->pushHandler($alert_filter_handler);
         $notice_filter_handler = new FilterHandler(
             new StreamHandler(
-                $this->get_path('errors0_emerg'),
+                $this->getPath('errors0_emerg'),
                 Level::Notice,
                 filePermission:0664,
             ),
             [Level::Notice],
         );
 
-        $mail_handler = $this->get_mail_handler();
+        $mail_handler = $this->getMailHandler();
         if (isset($mail_handler)) {
             $this->logger->pushHandler($mail_handler);
         }
@@ -143,9 +143,9 @@ class Log
      * @param $filename Optionale bestandsnaam voor logbestanden die afwijken
      * van de filename class property. (zonder extensie).
      */
-    private function get_path(?string $filename = null): string
+    private function getPath(?string $filename = null): string
     {
-        return path_join(
+        return pathJoin(
             $this->log_dir,
             \sprintf(
                 '%s_%s.log',
@@ -160,9 +160,9 @@ class Log
      *
      * @param $filename Bestandsnaam zonder extensie.
      */
-    public function set_filename(string $filename): void
+    public function setFilename(string $filename): void
     {
-        $this->maak_logger($filename);
+        $this->createLogger($filename);
     }
 
     public function emerg(string $msg_format, string|int|float ...$msg_values): void
@@ -225,7 +225,7 @@ class Log
     /**
      * Mail writer voor kritieke fouten.
      */
-    private function get_mail_handler(): ?NativeMailerHandler
+    private function getMailHandler(): ?NativeMailerHandler
     {
         $info = $this->mail_info;
         if ($info === null) {

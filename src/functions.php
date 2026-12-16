@@ -38,7 +38,7 @@ function rrmdir(string $dir): void
  *
  * @return string Het resulterende pad.
  */
-function path_join(string ...$paths): string
+function pathJoin(string ...$paths): string
 {
     $path = '';
     foreach ($paths as $i => $arg) {
@@ -63,13 +63,13 @@ function path_join(string ...$paths): string
  * @return list<string>|string Array met de inhoud. Wanneer $path een bestand is wordt
  * een string met de bestandsnaam gegeven.
  */
-function scandir_recursive(string $path): array|string
+function scandirRecursive(string $path): array|string
 {
     if (\is_dir($path)) {
         $lijst = [];
         foreach (fs(\scandir($path)) as $subdir) {
             if ($subdir != '.' && $subdir != '..') {
-                $sublijst = scandir_recursive(path_join($path, $subdir));
+                $sublijst = scandirRecursive(pathJoin($path, $subdir));
                 if (\is_array($sublijst)) {
                     $lijst = \array_merge($lijst, $sublijst);
                 } else {
@@ -87,7 +87,7 @@ function scandir_recursive(string $path): array|string
  * Geeft aan of het script handmatig (niet via cron o.i.d.) via de commandline
  * is aangeroepen.
  */
-function is_cli(): bool
+function isCli(): bool
 {
     return \php_sapi_name() === 'cli' && (isset($_SERVER['TERM']) || isset($_SERVER['VSCODE_CWD']));
 }
@@ -95,7 +95,7 @@ function is_cli(): bool
 /**
  * Geeft aan of het script via een browser wordt aangeroepen.
  */
-function is_browser(): bool
+function isBrowser(): bool
 {
     return \php_sapi_name() !== 'cli';
 }
@@ -103,7 +103,7 @@ function is_browser(): bool
 /**
  * Geeft aan of het script niet-interactief via de commandline is aangeroepen.
  */
-function is_cron(): bool
+function isCron(): bool
 {
     return \php_sapi_name() === 'cli' && !isset($_SERVER['TERM']);
 }
@@ -145,7 +145,7 @@ function y2k(int $jaar): int
  * @throws \Exception Als het bestand niet bestaat of als de grootte ervan niet
  * kan worden bepaald.
  */
-function is_bestand_klaar(string $pad): bool
+function isFileReady(string $pad): bool
 {
     \clearstatcache(true, $pad);
     $grootte_voor = fs(\filesize($pad));
@@ -165,14 +165,14 @@ function is_bestand_klaar(string $pad): bool
  * kan worden bepaald.
  * @throws \RuntimeException Als het wachten langer duurt dan $timeout
  */
-function wacht_tot_bestand_klaar_is(string $pad, int|\DateInterval $timeout): void
+function waitUntilFileIsReady(string $pad, int|\DateInterval $timeout): void
 {
     if (\is_int($timeout)) {
         $timeout = new \DateInterval("PT{$timeout}S");
     }
     $timeout_tijd = new \DateTime();
     $timeout_tijd->add($timeout);
-    while (!is_bestand_klaar($pad)) {
+    while (!isFileReady($pad)) {
         $nu = new \DateTime();
         if ($nu > $timeout_tijd) {
             throw new \RuntimeException(\sprintf(
@@ -190,7 +190,7 @@ function wacht_tot_bestand_klaar_is(string $pad, int|\DateInterval $timeout): vo
  *
  * @throws PhpErrorException
  */
-function exception_error_handler(
+function exceptionErrorHandler(
     int $errno,
     string $errstr,
     string $errfile,
@@ -213,7 +213,7 @@ function exception_error_handler(
  * @throws NullException Als de invoer leeg is.
  * @throws \RuntimeException Als de invoer geen geldige datumtijd is.
  */
-function parse_datetime(string $in): \DateTime
+function parseDateTime(string $in): \DateTime
 {
     if (\strlen($in) === 0) {
         throw new NullException();
@@ -223,14 +223,14 @@ function parse_datetime(string $in): \DateTime
     } catch (\Throwable $e) {
         throw new \RuntimeException($e->getMessage(), $e->getCode(), $e);
     }
-    $dt->setTimezone(get_tijdzone());
+    $dt->setTimezone(getTimeZone());
     return $dt;
 }
 
 /**
  * Geeft de tijdzone van de server.
  */
-function get_tijdzone(): \DateTimeZone
+function getTimeZone(): \DateTimeZone
 {
     return new \DateTimeZone(\date_default_timezone_get());
 }
@@ -242,7 +242,7 @@ function get_tijdzone(): \DateTimeZone
  *
  * @return string Uitvoer.
  */
-function maak_url_slug(string $str): string
+function createUrlSlug(string $str): string
 {
     $clean = fs(\iconv('UTF-8', 'ASCII//TRANSLIT', $str));
     $clean = ns(\preg_replace('/[^a-zA-Z0-9\/_|+ -]/', '', $clean));
@@ -260,7 +260,7 @@ function maak_url_slug(string $str): string
  * @param $deel Deel van de gegenereerde string. Alleen voor recursieve
  * aanroep.
  */
-function genereer_random_string(string $tekens, int $lengte, string $deel = ''): string
+function generateRandomString(string $tekens, int $lengte, string $deel = ''): string
 {
     $regex = \sprintf(
         '~[^%s]~',
@@ -270,7 +270,7 @@ function genereer_random_string(string $tekens, int $lengte, string $deel = ''):
     if (\strlen($string) === $lengte) {
         return $string;
     } else {
-        return genereer_random_string($tekens, $lengte, $string);
+        return generateRandomString($tekens, $lengte, $string);
     }
 }
 
@@ -281,41 +281,41 @@ function genereer_random_string(string $tekens, int $lengte, string $deel = ''):
  *
  * @throws TypeException Als de waarde niet omgezet kan worden.
  */
-function filter_number(mixed $waarde): int|float
+function filterNumber(mixed $waarde): int|float
 {
     try {
-        return filter_int($waarde);
+        return filterInt($waarde);
     } catch (TypeException) {
-        return filter_float($waarde);
+        return filterFloat($waarde);
     }
 }
 
-function filter_int(mixed $value): int
+function filterInt(mixed $value): int
 {
     $filtered = \filter_var($value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE);
     if ($filtered === null) {
         // @phpstan-ignore cast.string
-        TypeException::throw_unexpected('int', (string)$value);
+        TypeException::throwUnexpected('int', (string)$value);
     }
     return (int)$filtered;
 }
 
-function filter_bool(mixed $value, bool $nullable = false): bool
+function filterBool(mixed $value, bool $nullable = false): bool
 {
     $filtered = \filter_var($value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE);
     if ($filtered === null) {
         // @phpstan-ignore cast.string
-        TypeException::throw_unexpected('bool', (string)$value);
+        TypeException::throwUnexpected('bool', (string)$value);
     }
     return (bool)$filtered;
 }
 
-function filter_float(mixed $value): float
+function filterFloat(mixed $value): float
 {
     $filtered = \filter_var($value, \FILTER_VALIDATE_FLOAT, \FILTER_NULL_ON_FAILURE);
     if ($filtered === null) {
         // @phpstan-ignore cast.string
-        TypeException::throw_unexpected('float', (string)$value);
+        TypeException::throwUnexpected('float', (string)$value);
     }
     return (float)$filtered;
 }
@@ -327,9 +327,9 @@ function filter_float(mixed $value): float
  *
  * @return array<TKey, int>
  */
-function filter_int_array(array $array): array
+function filterIntArray(array $array): array
 {
-    return \array_map(filter_int(...), $array);
+    return \array_map(filterInt(...), $array);
 }
 
 /**
@@ -339,9 +339,9 @@ function filter_int_array(array $array): array
  *
  * @return array<TKey, bool>
  */
-function filter_bool_array(array $array): array
+function filterBoolArray(array $array): array
 {
-    return \array_map(filter_bool(...), $array);
+    return \array_map(filterBool(...), $array);
 }
 
 /**
@@ -351,9 +351,9 @@ function filter_bool_array(array $array): array
  *
  * @return array<TKey, float>
  */
-function filter_float_array(array $array): array
+function filterFloatArray(array $array): array
 {
-    return \array_map(filter_float(...), $array);
+    return \array_map(filterFloat(...), $array);
 }
 
 /**
@@ -361,7 +361,7 @@ function filter_float_array(array $array): array
  *
  * @param $bytes
  */
-function format_bytes_afgerond(int|float $bytes): string
+function formatBytesRounded(int|float $bytes): string
 {
     $log = \log($bytes, 2);
     if ($log >= 80) {
@@ -424,12 +424,12 @@ function format_bytes_afgerond(int|float $bytes): string
  *
  * @return list<string> Lijst met bestanden, volledig pad.
  */
-function ingest_scandir(Log $log, string $map, ?int $max = null): array
+function ingestScandir(Log $log, string $map, ?int $max = null): array
 {
     $respons = [];
     foreach (fs(\scandir($map)) as $bestandsnaam) {
-        $pad = path_join($map, $bestandsnaam);
-        if (!is_bestand_klaar($pad)) {
+        $pad = pathJoin($map, $bestandsnaam);
+        if (!isFileReady($pad)) {
             $log->notice(
                 'Bestand "%s" wordt geschreven door een ander proces (het bestand blijft staan)',
                 $bestandsnaam,
@@ -461,7 +461,7 @@ function ingest_scandir(Log $log, string $map, ?int $max = null): array
  * @param $dateType Datumnotatie (optioneel)
  * @param $timeType Tijdnotatie (optioneel)
  */
-function strftime_intl(
+function strftimeIntl(
     \DateTime $dt,
     ?string $pattern = null,
     int $dateType = \IntlDateFormatter::NONE,
@@ -687,7 +687,7 @@ function mime2ext(string $mime): string
  *
  * @param $pad Pad naar het bestand.
  */
-function get_extensie_uit_type(string $pad): string
+function getExtensionFromType(string $pad): string
 {
     try {
         return mime2ext(fs(mime_content_type($pad)));
@@ -699,7 +699,7 @@ function get_extensie_uit_type(string $pad): string
 /**
  * Verandert de tijdzone van een DateTime in de lokale tijdzone.
  */
-function set_lokale_tijdzone(\DateTime $dt): \DateTime
+function setLocalTimeZone(\DateTime $dt): \DateTime
 {
     return $dt->setTimezone(new \DateTimeZone(\date_default_timezone_get()));
 }
@@ -707,7 +707,7 @@ function set_lokale_tijdzone(\DateTime $dt): \DateTime
 /**
  * Zet een string- of nullwaarde om in een bool- of nullwaarde.
  */
-function bool_null_val(?string $value): ?bool
+function boolNullVal(?string $value): ?bool
 {
     return isset($value) ? (bool)$value : null;
 }
@@ -715,7 +715,7 @@ function bool_null_val(?string $value): ?bool
 /**
  * Zet een string- of nullwaarde om in een int- of nullwaarde.
  */
-function int_null_val(?string $value): ?int
+function intNullVal(?string $value): ?int
 {
     return isset($value) ? (int)$value : null;
 }
@@ -723,7 +723,7 @@ function int_null_val(?string $value): ?int
 /**
  * Zet een string- of nullwaarde om in een float- of nullwaarde.
  */
-function float_null_val(?string $value): ?float
+function floatNullVal(?string $value): ?float
 {
     return isset($value) ? \floatval($value) : null;
 }
@@ -738,7 +738,7 @@ function float_null_val(?string $value): ?float
  *
  * @return ?T
  */
-function obj_null_val(string $class_name, mixed ...$args)
+function objNullVal(string $class_name, mixed ...$args)
 {
     if (!isset($args[0])) {
         return null;
@@ -752,7 +752,7 @@ function obj_null_val(string $class_name, mixed ...$args)
  *
  * @param ?resource $stream
  */
-function fclose_safe($stream = null): void
+function fcloseSafe($stream = null): void
 {
     if (isset($stream)) {
         try {
@@ -765,7 +765,7 @@ function fclose_safe($stream = null): void
 /**
  * Verwijdert een bestand zonder foutmeldingen.
  */
-function unlink_safe(?string $filename = null): void
+function unlinkSafe(?string $filename = null): void
 {
     if (isset($filename)) {
         try {
@@ -788,7 +788,7 @@ function unlink_safe(?string $filename = null): void
  * @throws \RuntimeException Als de gebruikersinvoer leeg is, $mag_leeg false is en
  * $default leeg is.
  */
-function readline_met_default(
+function readlineWithDefault(
     string $prompt,
     string $default = '',
     bool $mag_leeg = true,
@@ -815,7 +815,7 @@ function readline_met_default(
 /**
  * Get the path to the currently running script.
  */
-function get_running_script_path(): string
+function getRunningScriptPath(): string
 {
     return \get_included_files()[0];
 }
@@ -825,7 +825,7 @@ function get_running_script_path(): string
  *
  * @throws PhpErrorException
  */
-function blob_mime_content_type(string $data): string
+function blobMimeContentType(string $data): string
 {
     $finfo = new \finfo(\FILEINFO_MIME_TYPE);
     return fs($finfo->buffer($data));
@@ -836,7 +836,7 @@ function blob_mime_content_type(string $data): string
  *
  * @throws PhpErrorException
  */
-function ltrim_nbsp(string $string): string
+function ltrimNbsp(string $string): string
 {
     return ns(\preg_replace('~^[\s\x00]+~u', '', $string));
 }
@@ -846,7 +846,7 @@ function ltrim_nbsp(string $string): string
  *
  * @throws PhpErrorException
  */
-function rtrim_nbsp(string $string): string
+function rtrimNbsp(string $string): string
 {
     return ns(\preg_replace('~[\s\x00]+$~u', '', $string));
 }
@@ -856,7 +856,7 @@ function rtrim_nbsp(string $string): string
  *
  * @throws PhpErrorException
  */
-function trim_nbsp(string $string): string
+function trimNbsp(string $string): string
 {
     return ns(\preg_replace('~^[\s\x00]+|[\s\x00]+$~u', '', $string));
 }
@@ -866,7 +866,7 @@ function trim_nbsp(string $string): string
  *
  * @return bool True als de URL een HTTP ok status heeft, anders false.
  */
-function url_bestaat(string $url): bool
+function urlExists(string $url): bool
 {
     try {
         $ch = fs(\curl_init($url));
@@ -892,7 +892,7 @@ function url_bestaat(string $url): bool
  * @param array<string, mixed> $url_params URL-parameters als associatieve
  * array.
  */
-function maak_url_met_querystring(string $url, array $url_params): string
+function createUrlWithQueryString(string $url, array $url_params): string
 {
     if (\count($url_params) === 0) {
         return $url;
@@ -910,7 +910,7 @@ function maak_url_met_querystring(string $url, array $url_params): string
  *
  * @throws \GuzzleHttp\Exception\GuzzleException
  */
-function guzzle_get_contents(string $url, int $timeout = 30): string
+function guzzleGetContents(string $url, int $timeout = 30): string
 {
     $client = new \GuzzleHttp\Client(
         [
@@ -934,7 +934,7 @@ function guzzle_get_contents(string $url, int $timeout = 30): string
  * @throws \RuntimeException als de Content-Length header ontbreekt.
  * @throws \RuntimeException als de Content-Length header ongeldig is.
  */
-function guzzle_get_size(string $url, int $timeout = 30): float
+function guzzleGetSize(string $url, int $timeout = 30): float
 {
     $client = new \GuzzleHttp\Client(
         [
@@ -963,43 +963,43 @@ function guzzle_get_size(string $url, int $timeout = 30): float
  *
  * Nederlands nummers worden gecheckt op geldige prefix en lengte.
  *
- * @param string $telefoonnummer Invoer.
+ * @param string $phoneNumber Invoer.
  *
  * @return string Het geparste telefoonnummer.
  *
  * @throws \RuntimeException Bij een ongeldig telefoonnummer.
  */
-function parse_telefoonnummer(string $telefoonnummer): string
+function parsePhoneNumber(string $phoneNumber): string
 {
-    if (\strlen($telefoonnummer) < 4) {
-        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+    if (\strlen($phoneNumber) < 4) {
+        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
     }
-    $telefoonnummer = ns(\preg_replace('~[^+0-9]~', '', $telefoonnummer));
-    if (\substr($telefoonnummer, 0, 2) === '00') {
+    $phoneNumber = ns(\preg_replace('~[^+0-9]~', '', $phoneNumber));
+    if (\substr($phoneNumber, 0, 2) === '00') {
         // Handmatige uitbelcode
-        $telefoonnummer = '+' . \substr($telefoonnummer, 2);
+        $phoneNumber = '+' . \substr($phoneNumber, 2);
     }
-    if ($telefoonnummer[0] === '0') {
+    if ($phoneNumber[0] === '0') {
         // Lokaal Nederlands nummer
-        $telefoonnummer = '+31' . \substr($telefoonnummer, 1);
+        $phoneNumber = '+31' . \substr($phoneNumber, 1);
     }
-    if (\substr($telefoonnummer, 0, 4) === '+310') {
+    if (\substr($phoneNumber, 0, 4) === '+310') {
         // Onnodige nul na landcode
-        $telefoonnummer = '+31' . \substr($telefoonnummer, 4);
+        $phoneNumber = '+31' . \substr($phoneNumber, 4);
     }
-    if (\substr($telefoonnummer, 0, 3) === '+31') {
+    if (\substr($phoneNumber, 0, 3) === '+31') {
         // Nederlands nummer
-        if (fs(\preg_match('~^\+31([1-5][0-9]|6[1-5]|68|7[0-9]|80|82|84|85|87|88|91)[0-9]{7}$~', $telefoonnummer)) === 1) {
-            return $telefoonnummer;
+        if (fs(\preg_match('~^\+31([1-5][0-9]|6[1-5]|68|7[0-9]|80|82|84|85|87|88|91)[0-9]{7}$~', $phoneNumber)) === 1) {
+            return $phoneNumber;
         } else {
-            throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+            throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
         }
     }
-    if (fs(\preg_match('~^\+[0-9]{8,15}$~', $telefoonnummer)) === 1) {
+    if (fs(\preg_match('~^\+[0-9]{8,15}$~', $phoneNumber)) === 1) {
             // Internationaal nummer
-            return $telefoonnummer;
+            return $phoneNumber;
     } else {
-        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$telefoonnummer}\"");
+        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
     }
 }
 
@@ -1007,9 +1007,9 @@ function parse_telefoonnummer(string $telefoonnummer): string
  * Plaatst (non breaking) spaties in een Nederlands internationaal telefoonnummer
  * voor de leesbaarheid.
  *
- * @param $telefoonnummer Origineel telefoonnummer
+ * @param $phoneNumber Original phone number
  */
-function format_telefoonnummer(string $telefoonnummer): string
+function formatPhoneNumber(string $phoneNumber): string
 {
     $patronen = [
         // Viercijferige netnummers
@@ -1021,12 +1021,12 @@ function format_telefoonnummer(string $telefoonnummer): string
     ];
     foreach ($patronen as $patroon) {
         $m = [];
-        if (fs(\preg_match($patroon, $telefoonnummer, $m))) {
+        if (fs(\preg_match($patroon, $phoneNumber, $m))) {
             \array_shift($m);
             return \implode(' ', $m);
         }
     }
-    return $telefoonnummer;
+    return $phoneNumber;
 }
 
 /**
@@ -1035,7 +1035,7 @@ function format_telefoonnummer(string $telefoonnummer): string
  * @return ?string IP-adres. Dit kan ook een ipv6-adres zijn. Null als er geen
  * adres kan worden gevonden.
  */
-function get_client_ip(): ?string
+function getClientIp(): ?string
 {
     if (!empty($_SERVER['HTTP_CLIENT_IP']) && \is_string($_SERVER['HTTP_CLIENT_IP'])) { //check ip from share internet
         return $_SERVER['HTTP_CLIENT_IP'];
@@ -1054,7 +1054,7 @@ function get_client_ip(): ?string
  * Gebruik dit alleen voor basenames, niet voor volledige paden, want de slash
  * wordt vervangen.
  */
-function vervang_bestandsnaam_tekens(string $string): string
+function replaceFilenameCharacters(string $string): string
 {
     return \str_replace(
         ['<', '>', ':', '"', '/', '\\', '|', '?', '*'],
@@ -1159,7 +1159,7 @@ function fns(mixed $value): mixed
  *
  * @throws \RuntimeException
  */
-function build_mail(
+function buildMail(
     PHPMailer $mail,
     EmailAddress|array|string $to,
     EmailAddress|string $from,
@@ -1203,21 +1203,21 @@ function build_mail(
     $mail->CharSet = 'UTF-8';
     $mail->Encoding = '7bit';
 
-    [$from_email, $from_name] = split_email_address($from);
+    [$from_email, $from_name] = splitEmailAddress($from);
     $mail->setFrom($from_email, $from_name);
 
     foreach ($to as $address) {
-        [$email, $name] = split_email_address($address);
+        [$email, $name] = splitEmailAddress($address);
         $mail->addAddress($email, $name);
     }
 
     foreach ($cc as $address) {
-        [$email, $name] = split_email_address($address);
+        [$email, $name] = splitEmailAddress($address);
         $mail->addCC($email, $name);
     }
 
     if ($reply_to !== null) {
-        [$email, $name] = split_email_address($reply_to);
+        [$email, $name] = splitEmailAddress($reply_to);
         $mail->addReplyTo($email, $name);
     }
 
@@ -1227,8 +1227,8 @@ function build_mail(
 
     $mail->isHTML($html_message !== null);
 
-    add_mail_attachment_paths($mail, $attachment_paths);
-    add_mail_attachment_data($mail, $attachment_data);
+    addMailAttachmentPaths($mail, $attachment_paths);
+    addMailAttachmentData($mail, $attachment_data);
 }
 
 /**
@@ -1257,7 +1257,7 @@ function build_mail(
  *
  * @throws \RuntimeException
  */
-function send_mail(
+function sendMail(
     EmailAddress|array|string $to,
     EmailAddress|string $from,
     string $subject,
@@ -1271,7 +1271,7 @@ function send_mail(
     $mail = new PHPMailer(true);
 
     try {
-        build_mail(
+        buildMail(
             $mail,
             $to,
             $from,
@@ -1309,7 +1309,7 @@ function send_mail(
  *     mimetype?: string
  * }|string> $paths List of attachments as file paths
  */
-function add_mail_attachment_paths(
+function addMailAttachmentPaths(
     PHPMailer $mail,
     array $paths,
 ): void {
@@ -1353,7 +1353,7 @@ function add_mail_attachment_paths(
  *     mimetype?: string
  * }> $data_list List of attachments as data
  */
-function add_mail_attachment_data(
+function addMailAttachmentData(
     PHPMailer $mail,
     array $data_list,
 ): void {
@@ -1364,7 +1364,7 @@ function add_mail_attachment_data(
 
         if (!isset($mimetype)) {
             try {
-                $mimetype = blob_mime_content_type($data);
+                $mimetype = blobMimeContentType($data);
             } catch (PhpErrorException) {
                 $mimetype = 'application/octet-stream';
             }
@@ -1389,7 +1389,7 @@ function add_mail_attachment_data(
  *     1: string
  * } Email, name
  */
-function split_email_address(EmailAddress|string $address): array
+function splitEmailAddress(EmailAddress|string $address): array
 {
     if ($address instanceof EmailAddress) {
         return [$address->email, $address->name];

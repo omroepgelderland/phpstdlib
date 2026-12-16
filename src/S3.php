@@ -78,21 +78,21 @@ class S3
     /**
      * Geeft het SDK object.
      */
-    private function get_sdk(): \Aws\Sdk
+    private function getSdk(): \Aws\Sdk
     {
         return $this->sdk ??= new \Aws\Sdk([
             'version' => $this->version,
             'region' => $this->region,
-            'credentials' => $this->get_credentials(),
+            'credentials' => $this->getCredentials(),
         ]);
     }
 
     /**
      * Geeft het S3 clientobject.
      */
-    private function get_client(): \Aws\S3\S3Client
+    private function getClient(): \Aws\S3\S3Client
     {
-        return $this->sdk_s3 ??= $this->get_sdk()->createS3();
+        return $this->sdk_s3 ??= $this->getSdk()->createS3();
     }
 
     /**
@@ -101,7 +101,7 @@ class S3
      *     secret: string
      * }
      */
-    private function get_credentials(): array
+    private function getCredentials(): array
     {
         return [
             'key' => $this->access_key_id,
@@ -117,16 +117,16 @@ class S3
      *
      * @return string Publieke URL.
      */
-    public function get_url(string $remote_pad): string
+    public function getUrl(string $remote_pad): string
     {
         $url_pad = \implode(
             '/',
             \array_map(
                 static fn($v) => \rawurlencode($v),
-                \explode('/', $this->get_volledig_pad($remote_pad)),
+                \explode('/', $this->getFullPath($remote_pad)),
             ),
         );
-        return path_join(
+        return pathJoin(
             $this->url_root,
             $url_pad,
         );
@@ -166,7 +166,7 @@ class S3
         ?callable $progress_callback = null,
         \Aws\Multipart\UploadState|null $state = null,
     ): \Aws\Result {
-        $volledig_remote_pad = $this->get_volledig_pad($remote_pad);
+        $volledig_remote_pad = $this->getFullPath($remote_pad);
         if (!\is_file($lokaal_pad)) {
             throw new FilesystemException(
                 "\"{$lokaal_pad}\" kan niet worden herkend als regulier bestand",
@@ -199,10 +199,10 @@ class S3
         }
         if (isset($progress_callback)) {
             $progress = new S3MultipartProgress(fs(\filesize($lokaal_pad)), $progress_callback);
-            $parameters['before_upload'] = [$progress, 'before_upload'];
+            $parameters['before_upload'] = [$progress, 'beforeUpload'];
         }
         $uploader = new \Aws\S3\MultipartUploader(
-            $this->get_client(),
+            $this->getClient(),
             $lokaal_pad,
             $parameters,
         );
@@ -210,7 +210,7 @@ class S3
             return $uploader->upload();
         } catch (\Aws\Exception\MultipartUploadException $e) {
             if ($pogingen === 0) {
-                $this->get_client()->abortMultipartUpload($e->getState()->getId());
+                $this->getClient()->abortMultipartUpload($e->getState()->getId());
                 throw $e;
             } else {
                 $this->log->notice(
@@ -255,9 +255,9 @@ class S3
         if (!$overschrijven && \file_exists($lokaal_pad)) {
             throw new FilesystemException(\sprintf('"%s" bestaat al', $lokaal_pad));
         }
-        return $this->get_client()->getObject([
+        return $this->getClient()->getObject([
             'Bucket' => $this->bucket_naam,
-            'Key' => $this->get_volledig_pad($remote_pad),
+            'Key' => $this->getFullPath($remote_pad),
             'SaveAs' => $lokaal_pad,
         ]);
     }
@@ -268,15 +268,15 @@ class S3
      * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
      * zonder slash voor relatief aan de projectmap.
      */
-    public function get_stream_wrapper(string $remote_pad): string
+    public function getStreamWrapper(string $remote_pad): string
     {
         if (!$this->is_stream_wrapper_registered) {
-            $this->get_client()->registerStreamWrapper();
+            $this->getClient()->registerStreamWrapper();
         }
         return \sprintf(
             's3://%s/%s',
             $this->bucket_naam,
-            $this->get_volledig_pad($remote_pad),
+            $this->getFullPath($remote_pad),
         );
     }
 
@@ -287,9 +287,9 @@ class S3
      *
      * @return string Data
      */
-    public function get_contents(string $remote_pad): string
+    public function getContents(string $remote_pad): string
     {
-        return fs(file_get_contents($this->get_stream_wrapper($remote_pad)));
+        return fs(file_get_contents($this->getStreamWrapper($remote_pad)));
     }
 
     /**
@@ -300,9 +300,9 @@ class S3
      *
      * @return int Het aantal geschreven bytes
      */
-    public function put_contents(string $remote_pad, mixed $data): int
+    public function putContents(string $remote_pad, mixed $data): int
     {
-        return fs(\file_put_contents($this->get_stream_wrapper($remote_pad), $data));
+        return fs(\file_put_contents($this->getStreamWrapper($remote_pad), $data));
     }
 
     /**
@@ -314,7 +314,7 @@ class S3
      *
      * @return string Pad naar het tijdelijke bestand.
      */
-    public function download_tempbestand(string $remote_pad, string $prefix = 's3'): string
+    public function downloadTempFile(string $remote_pad, string $prefix = 's3'): string
     {
         $temp_bestand = \tempnam(\sys_get_temp_dir(), $prefix);
         $this->download($remote_pad, $temp_bestand);
@@ -329,9 +329,9 @@ class S3
      */
     public function exists(string $remote_pad): bool
     {
-        return $this->get_client()->doesObjectExist(
+        return $this->getClient()->doesObjectExist(
             $this->bucket_naam,
-            $this->get_volledig_pad($remote_pad),
+            $this->getFullPath($remote_pad),
         );
     }
 
@@ -346,9 +346,9 @@ class S3
      */
     public function delete(string $remote_pad): \Aws\Result
     {
-        return $this->get_client()->deleteObject([
+        return $this->getClient()->deleteObject([
             'Bucket' => $this->bucket_naam,
-            'Key' => $this->get_volledig_pad($remote_pad),
+            'Key' => $this->getFullPath($remote_pad),
         ]);
     }
 
@@ -361,11 +361,11 @@ class S3
      *
      * @throws \Aws\S3\Exception\DeleteMultipleObjectsException
      */
-    public function batch_delete(string $remote_pad): void
+    public function batchDelete(string $remote_pad): void
     {
-        $delete = \Aws\S3\BatchDelete::fromListObjects($this->get_client(), [
+        $delete = \Aws\S3\BatchDelete::fromListObjects($this->getClient(), [
             'Bucket' => $this->bucket_naam,
-            'Prefix' => $this->get_volledig_pad($remote_pad),
+            'Prefix' => $this->getFullPath($remote_pad),
         ]);
         $delete->delete();
     }
@@ -382,17 +382,17 @@ class S3
      * @throws \Aws\Exception\MultipartUploadException
      * @throws \Aws\S3\Exception\S3Exception
      */
-    public function remote_copy(string $remote_src, string $remote_dst): \Aws\Result
+    public function remoteCopy(string $remote_src, string $remote_dst): \Aws\Result
     {
         $copier = new \Aws\S3\ObjectCopier(
-            $this->get_client(),
+            $this->getClient(),
             [
                 'Bucket' => $this->bucket_naam,
-                'Key' => $this->get_volledig_pad($remote_src),
+                'Key' => $this->getFullPath($remote_src),
             ],
             [
                 'Bucket' => $this->bucket_naam,
-                'Key' => $this->get_volledig_pad($remote_dst),
+                'Key' => $this->getFullPath($remote_dst),
             ],
             self::ACL_PUBLIC,
         );
@@ -414,14 +414,14 @@ class S3
      * @param $remote_src Bronmap
      * @param $remote_dst Doelmap
      */
-    public function remote_sync(string $remote_src, string $remote_dst): void
+    public function remoteSync(string $remote_src, string $remote_dst): void
     {
-        $remote_src = \rtrim($this->get_volledig_pad($remote_src), '/') . '/';
-        $remote_dst = \rtrim($this->get_volledig_pad($remote_dst), '/') . '/';
+        $remote_src = \rtrim($this->getFullPath($remote_src), '/') . '/';
+        $remote_dst = \rtrim($this->getFullPath($remote_dst), '/') . '/';
         // Lijst met bestanden src
-        $src_lijst = $this->remote_sync_get_lijst($remote_src);
+        $src_lijst = $this->remoteSyncGetList($remote_src);
         // Lijst met bestanden dst
-        $dst_lijst = $this->remote_sync_get_lijst($remote_dst);
+        $dst_lijst = $this->remoteSyncGetList($remote_dst);
         // Filteren
         // Bestanden die bestaan in src maar niet in dst, of in beide bestaan met een andere checksum.
         // Deze worden gekopieerd.
@@ -433,7 +433,7 @@ class S3
         $dst_lijst_oud = \array_diff($dst_lijst_oud, $src_lijst_nieuw);
         // Kopieren bestanden src
         foreach ($src_lijst_nieuw as $item) {
-            $this->remote_copy($remote_src . $item, $remote_dst . $item);
+            $this->remoteCopy($remote_src . $item, $remote_dst . $item);
         }
         // Verwijderen bestanden dst
         foreach ($dst_lijst_oud as $item) {
@@ -444,7 +444,7 @@ class S3
     /**
      * @return array<string,string>
      */
-    private function remote_sync_get_lijst(string $root_pad, bool $inclusief_mappen = false): array
+    private function remoteSyncGetList(string $root_pad, bool $inclusief_mappen = false): array
     {
         $root_pad = \rtrim($root_pad, '/') . '/';
         $lijst = [];
@@ -456,7 +456,7 @@ class S3
          *     }>
          * }> $objects
          */
-        $objects = $this->get_client()->getPaginator('ListObjects', [
+        $objects = $this->getClient()->getPaginator('ListObjects', [
             'Bucket' => $this->bucket_naam,
             'Prefix' => $root_pad,
         ]);
@@ -488,11 +488,11 @@ class S3
      * @param $oud_pad Pad.
      * @param $nieuw_pad Pad.
      */
-    public function remote_rename(string $oud_pad, string $nieuw_pad): void
+    public function remoteRename(string $oud_pad, string $nieuw_pad): void
     {
         \rename(
-            $this->get_stream_wrapper($oud_pad),
-            $this->get_stream_wrapper($nieuw_pad),
+            $this->getStreamWrapper($oud_pad),
+            $this->getStreamWrapper($nieuw_pad),
         );
     }
 
@@ -504,12 +504,12 @@ class S3
      *
      * @return string Volledig pad.
      */
-    private function get_volledig_pad(string $pad): string
+    private function getFullPath(string $pad): string
     {
         if (\str_starts_with($pad, '/')) {
             return \ltrim($pad, '/');
         } else {
-            return path_join($this->media_root, $pad);
+            return pathJoin($this->media_root, $pad);
         }
     }
 
@@ -521,11 +521,11 @@ class S3
      *
      * @return \Aws\Result<string, mixed>
      */
-    public function get_metadata(string $remote_pad): \Aws\Result
+    public function getMetadata(string $remote_pad): \Aws\Result
     {
-        return $this->get_client()->headObject([
+        return $this->getClient()->headObject([
             'Bucket' => $this->bucket_naam,
-            'Key' => $this->get_volledig_pad($remote_pad),
+            'Key' => $this->getFullPath($remote_pad),
         ]);
     }
 
@@ -537,9 +537,9 @@ class S3
      *
      * @throws \RuntimeException
      */
-    public function get_filesize(string $remote_pad): int
+    public function getFilesize(string $remote_pad): int
     {
-        $res = $this->get_metadata($remote_pad)->get('ContentLength');
+        $res = $this->getMetadata($remote_pad)->get('ContentLength');
         if (\is_int($res)) {
             return $res;
         } else {

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 final class DBTest extends TestCase
 {
-    private function get_mock_db(MockObject $mock_medoo): MockObject
+    private function getMockDb(MockObject $mock_medoo): MockObject
     {
         $mock_db = $this->getMockBuilder(DB::class)
             ->disableOriginalConstructor()
@@ -23,14 +23,14 @@ final class DBTest extends TestCase
         return $mock_db;
     }
 
-    public function test_select_single(): void
+    public function testSelectSingle(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn('foo');
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
-        $actual = $mock_db->select_single(
+        $actual = $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -40,14 +40,14 @@ final class DBTest extends TestCase
         $this->assertEquals('foo', $actual);
     }
 
-    public function test_select_single_join(): void
+    public function testSelectSingleJoin(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn('foo');
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
-        $actual = $mock_db->select_single(
+        $actual = $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -60,14 +60,14 @@ final class DBTest extends TestCase
         $this->assertEquals('foo', $actual);
     }
 
-    public function test_select_single_null(): void
+    public function testSelectSingleNull(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
-        $actual = $mock_db->select_single(
+        $actual = $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -77,14 +77,14 @@ final class DBTest extends TestCase
         $this->assertNull($actual);
     }
 
-    public function test_select_single_null_join(): void
+    public function testSelectSingleNullJoin(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
-        $actual = $mock_db->select_single(
+        $actual = $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -97,15 +97,15 @@ final class DBTest extends TestCase
         $this->assertNull($actual);
     }
 
-    public function test_select_single_null_exception(): void
+    public function testSelectSingleNullException(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
         $this->expectException(NullException::class);
-        $mock_db->select_single(
+        $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -116,15 +116,15 @@ final class DBTest extends TestCase
         );
     }
 
-    public function test_select_single_null_exception_join(): void
+    public function testSelectSingleNullExceptionJoin(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(true);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
         $this->expectException(NullException::class);
-        $mock_db->select_single(
+        $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -137,15 +137,15 @@ final class DBTest extends TestCase
         );
     }
 
-    public function test_select_single_noresult(): void
+    public function testSelectSingleNoresult(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(false);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
         $this->expectException(SQLNoResultException::class);
-        $mock_db->select_single(
+        $mock_db->selectSingle(
             'table',
             'column',
             [
@@ -156,15 +156,15 @@ final class DBTest extends TestCase
         );
     }
 
-    public function test_select_single_noresult_join(): void
+    public function testSelectSingleNoresultJoin(): void
     {
         $mock_medoo = $this->createMock(Medoo::class);
         $mock_medoo->method('get')->willReturn(null);
         $mock_medoo->method('has')->willReturn(false);
-        $mock_db = $this->get_mock_db($mock_medoo);
+        $mock_db = $this->getMockDb($mock_medoo);
 
         $this->expectException(SQLNoResultException::class);
-        $mock_db->select_single(
+        $mock_db->selectSingle(
             'table',
             'column',
             [

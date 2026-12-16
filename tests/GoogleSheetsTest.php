@@ -16,7 +16,7 @@ use ReflectionProperty;
 
 final class GoogleSheetsTest extends TestCase
 {
-    public function test_api_getClient_returns_cached_instance(): void
+    public function testApiGetClientReturnsCachedInstance(): void
     {
         $api = new API('app', 'client-id', 'client-secret', 'offline', 'token');
         $client = new \Google\Client();
@@ -26,7 +26,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame($client, $api->getClient());
     }
 
-    public function test_api_getService_returns_cached_instance(): void
+    public function testApiGetServiceReturnsCachedInstance(): void
     {
         $api = new API('app', 'client-id', 'client-secret', 'offline', 'token');
         $service = new \Google\Service\Sheets();
@@ -36,14 +36,14 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame($service, $api->getService());
     }
 
-    public function test_api_getClient_throws_when_no_access_token_and_no_refresh_token(): void
+    public function testApiGetClientThrowsWhenNoAccessTokenAndNoRefreshToken(): void
     {
         $this->expectException(AccessTokenException::class);
 
         (new API('app', 'client-id', 'client-secret', 'offline', null))->getClient();
     }
 
-    public function test_sheet_getTabs_returns_all_tabs_from_service(): void
+    public function testSheetGetTabsReturnsAllTabsFromService(): void
     {
         $api = new API('app', 'client-id', 'client-secret', 'offline', 'token');
         $api = $this->withFakeService($api, [
@@ -60,7 +60,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame('Second', $tabs[1]->name);
     }
 
-    public function test_sheet_getTab_throws_for_missing_tab(): void
+    public function testSheetGetTabThrowsForMissingTab(): void
     {
         $api = new API('app', 'client-id', 'client-secret', 'offline', 'token');
         $api = $this->withFakeService($api, ['Alpha']);
@@ -73,7 +73,7 @@ final class GoogleSheetsTest extends TestCase
         $sheet->getTab('Missing');
     }
 
-    public function test_tab_getColumnTitles_ignores_empty_tail(): void
+    public function testTabGetColumnTitlesIgnoresEmptyTail(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email', '', 'Ignored']],
@@ -82,7 +82,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame(['Name', 'Email'], $tab->getColumnTitles());
     }
 
-    public function test_tab_appendAssoc_validates_keys_before_writing(): void
+    public function testTabAppendAssocValidatesKeysBeforeWriting(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email']],
@@ -96,7 +96,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertInstanceOf(\Google\Service\Sheets\AppendValuesResponse::class, $response);
     }
 
-    public function test_tab_appendAssoc_throws_for_unknown_column(): void
+    public function testTabAppendAssocThrowsForUnknownColumn(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email']],
@@ -108,7 +108,7 @@ final class GoogleSheetsTest extends TestCase
         $tab->appendAssoc(['Unknown' => 'value']);
     }
 
-    public function test_tab_setAssoc_throws_for_unknown_column(): void
+    public function testTabSetAssocThrowsForUnknownColumn(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email']],
@@ -122,7 +122,7 @@ final class GoogleSheetsTest extends TestCase
         ]);
     }
 
-    public function test_tab_getData_maps_headers_to_rows(): void
+    public function testTabGetDataMapsHeadersToRows(): void
     {
         $tab = $this->tabWithData([
             "'Demo'" => [
@@ -141,7 +141,7 @@ final class GoogleSheetsTest extends TestCase
         );
     }
 
-    public function test_tab_clearCache_resets_cached_state(): void
+    public function testTabClearCacheResetsCachedState(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email']],
@@ -158,7 +158,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame(['Name', 'Email'], $tab->getColumnTitles());
     }
 
-    public function test_tab_indexToColumnName_handles_common_cases(): void
+    public function testTabIndexToColumnNameHandlesCommonCases(): void
     {
         self::assertSame('A', Tab::indexToColumnName(0));
         self::assertSame('B', Tab::indexToColumnName(1));
@@ -170,7 +170,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertSame('AAA', Tab::indexToColumnName(702));
     }
 
-    public function test_tab_setCell_uses_formatted_value_and_clears_cache(): void
+    public function testTabSetCellUsesFormattedValueAndClearsCache(): void
     {
         $tab = $this->tabWithData([
             "'Demo'!1:1" => [['Name', 'Email']],
@@ -181,7 +181,7 @@ final class GoogleSheetsTest extends TestCase
         self::assertInstanceOf(\Google\Service\Sheets\UpdateValuesResponse::class, $response);
     }
 
-    public function test_date_class_is_a_datetime_subclass(): void
+    public function testDateClassIsADatetimeSubclass(): void
     {
         $date = new Date('2024-01-02');
 

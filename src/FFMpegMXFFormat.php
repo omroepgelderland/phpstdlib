@@ -7,7 +7,7 @@ namespace gldstdlib;
 /**
  * MXF format voor php-ffmpeg.
  */
-class FFMpegMXFFormat extends \FFMpeg\Format\Video\DefaultVideo
+class FFMpegMxfFormat extends \FFMpeg\Format\Video\DefaultVideo
 {
     public function __construct(
         string $audio_codec = 'pcm_s16le',
