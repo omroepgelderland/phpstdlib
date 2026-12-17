@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
-use gldstdlib\exception\MxfConverterException;
+use OmroepGelderland\Stdlib\exception\MxfConverterException;
 
 /**
  * Converts an MXF file with two mono audio streams for the left and right

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\GoogleSheets;
+namespace OmroepGelderland\Stdlib\GoogleSheets;
 
 /**
  * @phpstan-type CellValue bool|string|float

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\GoogleSheets;
+namespace OmroepGelderland\Stdlib\GoogleSheets;
 
 /**
  * A DateTime subclass that can be used to distinguish between dates and strings

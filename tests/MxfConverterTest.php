@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\exception\MxfConverterException;
-use gldstdlib\FFMpegMxfFormat;
-use gldstdlib\MxfConverter;
+use OmroepGelderland\Stdlib\exception\MxfConverterException;
+use OmroepGelderland\Stdlib\FFMpegMxfFormat;
+use OmroepGelderland\Stdlib\MxfConverter;
 use PHPUnit\Framework\TestCase;
 
-use function gldstdlib\pathJoin;
+use function OmroepGelderland\Stdlib\pathJoin;
 
 final class MxfConverterTest extends TestCase
 {

@@ -2,33 +2,33 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\EmailAddress;
-use gldstdlib\exception\PhpErrorException;
+use OmroepGelderland\Stdlib\EmailAddress;
+use OmroepGelderland\Stdlib\exception\PhpErrorException;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPUnit\Framework\TestCase;
 
-use function gldstdlib\addMailAttachmentData;
-use function gldstdlib\addMailAttachmentPaths;
-use function gldstdlib\array_first;
-use function gldstdlib\array_last;
-use function gldstdlib\buildMail;
-use function gldstdlib\createUrlWithQueryString;
-use function gldstdlib\formatPhoneNumber;
-use function gldstdlib\fs;
-use function gldstdlib\getApacheUser;
-use function gldstdlib\getPosixUser;
-use function gldstdlib\guzzleGetContents;
-use function gldstdlib\guzzleGetSize;
-use function gldstdlib\ns;
-use function gldstdlib\parsePhoneNumber;
-use function gldstdlib\pathJoin;
-use function gldstdlib\replaceFilenameCharacters;
-use function gldstdlib\rrmdir;
-use function gldstdlib\sendMail;
-use function gldstdlib\setApacheACL;
-use function gldstdlib\splitEmailAddress;
+use function OmroepGelderland\Stdlib\addMailAttachmentData;
+use function OmroepGelderland\Stdlib\addMailAttachmentPaths;
+use function OmroepGelderland\Stdlib\array_first;
+use function OmroepGelderland\Stdlib\array_last;
+use function OmroepGelderland\Stdlib\buildMail;
+use function OmroepGelderland\Stdlib\createUrlWithQueryString;
+use function OmroepGelderland\Stdlib\formatPhoneNumber;
+use function OmroepGelderland\Stdlib\fs;
+use function OmroepGelderland\Stdlib\getApacheUser;
+use function OmroepGelderland\Stdlib\getPosixUser;
+use function OmroepGelderland\Stdlib\guzzleGetContents;
+use function OmroepGelderland\Stdlib\guzzleGetSize;
+use function OmroepGelderland\Stdlib\ns;
+use function OmroepGelderland\Stdlib\parsePhoneNumber;
+use function OmroepGelderland\Stdlib\pathJoin;
+use function OmroepGelderland\Stdlib\replaceFilenameCharacters;
+use function OmroepGelderland\Stdlib\rrmdir;
+use function OmroepGelderland\Stdlib\sendMail;
+use function OmroepGelderland\Stdlib\setApacheACL;
+use function OmroepGelderland\Stdlib\splitEmailAddress;
 
 final class FunctionsTest extends TestCase
 {
@@ -305,7 +305,7 @@ final class FunctionsTest extends TestCase
     {
         self::assertSame(
             'text/plain',
-            \gldstdlib\blobMimeContentType('Hello world'),
+            \OmroepGelderland\Stdlib\blobMimeContentType('Hello world'),
         );
     }
 
@@ -319,7 +319,7 @@ final class FunctionsTest extends TestCase
 
         self::assertSame(
             'image/png',
-            \gldstdlib\blobMimeContentType($pngData),
+            \OmroepGelderland\Stdlib\blobMimeContentType($pngData),
         );
     }
 
@@ -329,7 +329,7 @@ final class FunctionsTest extends TestCase
 
         self::assertSame(
             'application/octet-stream',
-            \gldstdlib\blobMimeContentType($data),
+            \OmroepGelderland\Stdlib\blobMimeContentType($data),
         );
     }
 
@@ -891,7 +891,7 @@ final class FunctionsTest extends TestCase
 
         self::assertSame(
             $object,
-            \gldstdlib\is($object, \stdClass::class),
+            \OmroepGelderland\Stdlib\is($object, \stdClass::class),
         );
     }
 
@@ -900,7 +900,7 @@ final class FunctionsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Object is not an instance of stdClass');
 
-        \gldstdlib\is(new \DateTime(), \stdClass::class);
+        \OmroepGelderland\Stdlib\is(new \DateTime(), \stdClass::class);
     }
 
     private function createTempFile(string $contents): string

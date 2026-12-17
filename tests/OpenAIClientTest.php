@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\OpenAIClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use OmroepGelderland\Stdlib\OpenAIClient;
 use PHPUnit\Framework\TestCase;
 
 final class OpenAIClientTest extends TestCase

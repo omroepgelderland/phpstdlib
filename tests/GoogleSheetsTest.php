@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\GoogleSheets\AccessTokenException;
-use gldstdlib\GoogleSheets\API;
-use gldstdlib\GoogleSheets\Date;
-use gldstdlib\GoogleSheets\Sheet;
-use gldstdlib\GoogleSheets\SheetsException;
-use gldstdlib\GoogleSheets\Tab;
-use gldstdlib\tests\GoogleSheets\FakeSheetsService;
+use OmroepGelderland\Stdlib\GoogleSheets\AccessTokenException;
+use OmroepGelderland\Stdlib\GoogleSheets\API;
+use OmroepGelderland\Stdlib\GoogleSheets\Date;
+use OmroepGelderland\Stdlib\GoogleSheets\Sheet;
+use OmroepGelderland\Stdlib\GoogleSheets\SheetsException;
+use OmroepGelderland\Stdlib\GoogleSheets\Tab;
+use OmroepGelderland\Stdlib\Tests\GoogleSheets\FakeSheetsService;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 

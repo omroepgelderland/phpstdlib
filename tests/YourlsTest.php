@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\Yourls;
+use OmroepGelderland\Stdlib\Yourls;
 use PHPUnit\Framework\TestCase;
 
 final class YourlsTest extends TestCase

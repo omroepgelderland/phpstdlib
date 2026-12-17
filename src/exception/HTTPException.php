@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\exception;
+namespace OmroepGelderland\Stdlib\exception;
 
 /**
  * For HTTP error codes in GuzzleHttp requests.

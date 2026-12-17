@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
 /**
  * MXF format for php-ffmpeg.

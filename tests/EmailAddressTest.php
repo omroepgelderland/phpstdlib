@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests;
+namespace OmroepGelderland\Stdlib\Tests;
 
-use gldstdlib\EmailAddress;
+use OmroepGelderland\Stdlib\EmailAddress;
 use PHPUnit\Framework\TestCase;
 
 final class EmailAddressTest extends TestCase

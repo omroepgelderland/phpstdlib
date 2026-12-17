@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
 use Monolog\Handler\FilterHandler;
 use Monolog\Handler\NativeMailerHandler;

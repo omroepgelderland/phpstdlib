@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\tests\GoogleSheets;
+namespace OmroepGelderland\Stdlib\Tests\GoogleSheets;
 
 final class FakeSheetsValues
 {

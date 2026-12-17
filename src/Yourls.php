@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
-use gldstdlib\exception\YourlsException;
-use gldstdlib\exception\YourlsTooManyRequestsException;
+use OmroepGelderland\Stdlib\exception\YourlsException;
+use OmroepGelderland\Stdlib\exception\YourlsTooManyRequestsException;
 
 /**
  * Communication with the short URL generator.

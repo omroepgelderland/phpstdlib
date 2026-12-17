@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
-use gldstdlib\exception\NullException;
-use gldstdlib\exception\PhpErrorException;
-use gldstdlib\exception\TypeException;
+use OmroepGelderland\Stdlib\exception\NullException;
+use OmroepGelderland\Stdlib\exception\PhpErrorException;
+use OmroepGelderland\Stdlib\exception\TypeException;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /**

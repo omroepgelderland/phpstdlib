@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib\GoogleSheets;
+namespace OmroepGelderland\Stdlib\GoogleSheets;
 
 /**
  * Functions for entering form data into Google Sheets.

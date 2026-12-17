@@ -2,23 +2,14 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
-use gldstdlib\exception\EmptyFileException;
-use gldstdlib\exception\FilesystemException;
+use OmroepGelderland\Stdlib\exception\EmptyFileException;
+use OmroepGelderland\Stdlib\exception\FilesystemException;
 
 /**
  * Abstraction layer for Amazon S3 and the Blue Billywig CDN.
  *
- * @phpstan-type ConfigObjectType object{
- *     version: string,
- *     region: string,
- *     access_key_id: string,
- *     secret_access_key: string,
- *     bucket_name: string,
- *     media_root: string,
- *     url_root: string
- * }
  * @phpstan-type ConfigArrayType array{
  *     version: string,
  *     region: string,
@@ -26,7 +17,7 @@ use gldstdlib\exception\FilesystemException;
  *     secret_access_key: string,
  *     bucket_name: string,
  *     media_root: string,
- *     url_root: string
+ *     url_root: string,
  * }
  */
 class S3
@@ -56,22 +47,19 @@ class S3
     /**
      * Creates an API connection object.
      *
-     * @param ConfigObjectType|ConfigArrayType $config_data Configuratie
+     * @param ConfigArrayType $config_data Configuratie
      */
     public function __construct(
         private Log $log,
-        object|array $config_data,
+        array $config_data,
     ) {
-        if (\is_array($config_data)) {
-            $config_data = (object)$config_data;
-        }
-        $this->version = $config_data->version;
-        $this->region = $config_data->region;
-        $this->access_key_id = $config_data->access_key_id;
-        $this->secret_access_key = $config_data->secret_access_key;
-        $this->bucket_name = $config_data->bucket_name;
-        $this->media_root = $config_data->media_root;
-        $this->url_root = $config_data->url_root;
+        $this->version = $config_data['version'];
+        $this->region = $config_data['region'];
+        $this->access_key_id = $config_data['access_key_id'];
+        $this->secret_access_key = $config_data['secret_access_key'];
+        $this->bucket_name = $config_data['bucket_name'];
+        $this->media_root = $config_data['media_root'];
+        $this->url_root = $config_data['url_root'];
         $this->is_stream_wrapper_registered = false;
     }
 

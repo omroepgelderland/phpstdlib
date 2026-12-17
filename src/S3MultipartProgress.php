@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace gldstdlib;
+namespace OmroepGelderland\Stdlib;
 
 /**
  * Tracks the progress of an S3 multipart upload.
