@@ -27,33 +27,33 @@ final class MxfConverterTest extends TestCase
 
     public function testException(): void
     {
-        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_single_stereo.mxf'));
         $this->expectException(MxfConverterException::class);
         $converter->convert('/tmp/mxftest.mxf');
     }
 
     public function testDoubleMono(): void
     {
-        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_dubbel_mono.mxf'));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_double_mono.mxf'));
         $this->assertTrue($converter->isDoubleMonoMxf());
         $converter->convert('/tmp/mxftest.mxf', $this->testCallback(...));
     }
 
     public function testDoubleStereo(): void
     {
-        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_dubbel_stereo.mxf'));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_double_stereo.mxf'));
         $this->assertFalse($converter->isDoubleMonoMxf());
     }
 
     public function testSingleMono(): void
     {
-        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_mono.mxf'));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_single_mono.mxf'));
         $this->assertFalse($converter->isDoubleMonoMxf());
     }
 
     public function testSingleStereo(): void
     {
-        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_enkel_stereo.mxf'));
+        $converter = new MxfConverter(pathJoin(__DIR__, '../testdata/mxf_single_stereo.mxf'));
         $this->assertFalse($converter->isDoubleMonoMxf());
     }
 }

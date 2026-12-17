@@ -7,7 +7,7 @@ namespace gldstdlib;
 use gldstdlib\exception\TypeException;
 
 /**
- * Iterator voor het maken van objecten uit ID’s uit de database.
+ * Iterator for creating objects from database IDs.
  *
  * @template T of 'int'|'string'|'bool'|'float'|'json'
  *
@@ -21,8 +21,7 @@ class DBIterator implements \Iterator
 
     /**
      * @param T $type Type.
-     * @param $statement Queryresultaat. Alleen de eerste kolom
-     * wordt gebruikt.
+     * @param $statement Query result. Only the first column is used.
      */
     public function __construct(
         private string $type,
@@ -68,7 +67,7 @@ class DBIterator implements \Iterator
     {
         if ($this->position !== 0) {
             throw new \RuntimeException(
-                'Kan iterator niet terugspoelen. Voer een nieuwe query uit.',
+                'Cannot rewind iterator. Execute a new query.',
             );
         }
     }

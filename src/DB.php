@@ -15,7 +15,7 @@ use gldstdlib\exception\SQLServerGoneException;
 use Medoo\Medoo;
 
 /**
- * Abstractielaag voor de database.
+ * Database abstraction layer.
  *
  * @phpstan-type ParamsType array{
  *     host: string,
@@ -25,8 +25,8 @@ use Medoo\Medoo;
  *     collation: string
  * }
  * @phpstan-type DBInsertUpdateResultType object{
- *     actie: "insert"|"update",
- *     veranderd: bool,
+ *     action: "insert"|"update",
+ *     changed: bool,
  *     id?: int|string
  * }
  * @phpstan-type MedooColumnsType string|\Medoo\Raw|array<int|string, string|\Medoo\Raw|array<int|string, mixed>>
@@ -55,7 +55,7 @@ class DB
     }
 
     /**
-     * Geeft het Medoo database-object.
+     * Returns the Medoo database object.
      *
      * @throws \PDOException
      */
@@ -69,8 +69,8 @@ class DB
     }
 
     /**
-     * Geeft een Medoo-object in testmode. Deze genereert SQL-queries maar voert
-     * deze niet uit en maakt geen verbinding met de database.
+     * Returns a Medoo object in test mode. It generates SQL queries but does
+     * not execute them or connect to the database.
      */
     protected function getDummyDB(): Medoo
     {
@@ -83,7 +83,7 @@ class DB
     }
 
     /**
-     * Geeft het onderliggende PDO-object.
+     * Returns the underlying PDO object.
      */
     public function getPDO(): \PDO
     {
@@ -91,9 +91,9 @@ class DB
     }
 
     /**
-     * Zet MySQLi autocommit uit.
+     * Disables MySQLi autocommit.
      *
-     * @throws \PDOException Als autocommit niet uitgezet kan worden.
+     * @throws \PDOException If autocommit cannot be disabled.
      */
     public function beginTransaction(): void
     {
@@ -103,9 +103,9 @@ class DB
     }
 
     /**
-     * Voer een commit uit.
+     * Executes a commit.
      *
-     * @throws \PDOException Als de commit is mislukt.
+     * @throws \PDOException If the commit fails.
      */
     public function commit(): void
     {
@@ -115,8 +115,8 @@ class DB
     }
 
     /**
-     * Geeft aan of er een open transaction is. Als autocommit aan staat is dit
-     * niet zo.
+     * Returns whether there is an open transaction. This is false when
+     * autocommit is enabled.
      */
     public function inTransaction(): bool
     {
@@ -124,9 +124,9 @@ class DB
     }
 
     /**
-     * Voert een MySQLi rollback uit.
+     * Executes a MySQLi rollback.
      *
-     * @throws \PDOException Als de rollback is mislukt.
+     * @throws \PDOException If the rollback fails.
      */
     public function rollback(): void
     {
@@ -136,11 +136,11 @@ class DB
     }
 
     /**
-     * Zet speciale tekens om en voorkomt SQL injectie
+     * Escapes special characters and prevents SQL injection.
      *
-     * @param $str Waarde die omgezet moet worden
+     * @param $str Value to be escaped
      *
-     * @return string Omgezette string
+     * @return string Escaped string
      */
     public function escapeString(string $str): string
     {
@@ -148,13 +148,13 @@ class DB
     }
 
     /**
-     * Voert een raw MySQL statement uit.
+     * Executes a raw MySQL statement.
      *
      * @param $statement The raw SQL statement.
      * @param array<string, mixed> $map The array of input parameters value for
      * prepared statement.
      *
-     * @throws \PDOException Als de query mislukt.
+     * @throws \PDOException If the query fails.
      */
     public function query(string $statement, array $map = []): \PDOStatement
     {
@@ -166,7 +166,7 @@ class DB
     }
 
     /**
-     * Geeft een querystring voor een SELECT-query.
+     * Returns a query string for a SELECT query.
      *
      * @param $table
      * @param MedooColumnsType $columns
@@ -196,7 +196,7 @@ class DB
     }
 
     /**
-     * Voert een selectquery uit.
+     * Executes a SELECT query.
      *
      * @param $table
      * @param MedooColumnsType $columns
@@ -229,22 +229,20 @@ class DB
     }
 
     /**
-     * Geef de eerste kolom van de eerste rij van het resultaat van een SQL-
-     * query terug. Er wordt een SQLNoResultException gegeven als er geen resultaat
-     * is.
+     * Returns the first column of the first row returned by a SQL query.
+     * Throws an SQLNoResultException if no result is found.
      *
      * @param $table
      * @param $column
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
-     * @param $nullable Of het resultaat null kan zijn.
+     * @param $nullable Whether the result can be null.
      *
-     * @throws NullException Als het resultaat null is en $nullable is false.
+     * @throws NullException If the result is null and $nullable is false.
      * return ($nullable is true ? ?mixed : mixed)
-     * @throws \PDOException Als er geen verbinding kan worden gemaakt met de
-     * database.
-     * @throws SQLException Als de query mislukt.
-     * @throws SQLNoResultException Als er geen resultaat is.
+     * @throws \PDOException If a connection to the database cannot be established.
+     * @throws SQLException If the query fails.
+     * @throws SQLNoResultException If no result is found.
      */
     public function selectSingle(
         string $table,
@@ -262,31 +260,31 @@ class DB
         }
         if ($res === null && !$this->has($table, $where, $join)) {
             throw new SQLNoResultException(\sprintf(
-                'Geen resultaat bij query: "%s"',
+                'No result for query: "%s"',
                 $this->getDB()->last(),
             ));
         }
         if ($res === null && !$nullable) {
             $last = $this->getDB()->last();
             throw new NullException(
-                "respons null bij query \"{$last}\"",
+                "Null response for query \"{$last}\"",
             );
         }
         return $res;
     }
 
     /**
-     * Geeft een iterator voor één kolom van het resultaat van een SQL query terug.
+     * Returns an iterator for one column of the result of a SQL query.
      *
      * @template T of 'int'|'string'|'bool'|'float'|'json'
      *
-     * @param T $type Type van het resultaat.
+     * @param T $type Result type.
      * @param $table
      * @param $column
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
      *
-     * @return DBIterator<T> Resultaat.
+     * @return DBIterator<T> Result.
      */
     public function selectColumn(
         string $type,
@@ -306,16 +304,16 @@ class DB
     }
 
     /**
-     * Geeft een entry van één enkele rij.
+     * Returns an entry for a single row.
      *
      * @param $table
      * @param MedooColumnsType $columns
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
      *
-     * @return array<mixed> Lijst.
+     * @return array<mixed> List.
      *
-     * @throws SQLNoResultException Als er geen resultaat is.
+     * @throws SQLNoResultException If no result is found.
      */
     public function selectRow(
         string $table,
@@ -331,8 +329,8 @@ class DB
     }
 
     /**
-     * Maakt een select-query en geeft het PDOStatement terug zodat het
-     * resultaat niet in het geheel in het geheugen wordt geladen.
+     * Creates a SELECT query and returns the PDOStatement so that the result is
+     * not loaded entirely into memory.
      *
      * @param $table
      * @param MedooColumnsType $columns
@@ -356,7 +354,7 @@ class DB
     }
 
     /**
-     * Geeft het gehele resultaat van een query.
+     * Returns the complete result of a query.
      *
      * @param $table
      * @param MedooColumnsType $columns
@@ -375,27 +373,26 @@ class DB
     }
 
     /**
-     * Geeft een lijst met objecten aan de hand van een query.
-     * De query moet als resultaat een enkele rij met id's als resultaat geven
-     * die overeenkomen met ID's van het gewenste objecttype.
+     * Returns a list of objects based on a query.
+     * The query must return a single row containing IDs that correspond to IDs
+     * of the requested object type.
      *
      * @template T of object
      *
-     * @param class-string<T> $object_type Naam van de class.
+     * @param class-string<T> $object_type Name of the class.
      * @param $table
      * @param $column
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
-     * @param ...$args Eventuele extra parameters (na de eerste) voor de constructor van
-     * de class.
+     * @param ...$args Optional additional parameters (after the first) for the
+     * class constructor.
      *
-     * @return DBObjectIterator<T> Lijst.
+     * @return DBObjectIterator<T> List.
      *
-     * @throws NullException Als het resultaat null is en $nullable is false.
-     * @throws \PDOException Als er geen verbinding kan worden gemaakt met de
-     * database.
-     * @throws SQLException Als de query mislukt.
-     * @throws SQLNoResultException Als er geen resultaat is.
+     * @throws NullException If the result is null and $nullable is false.
+     * @throws \PDOException If a connection to the database cannot be established.
+     * @throws SQLException If the query fails.
+     * @throws SQLNoResultException If no result is found.
      */
     public function selectObjects(
         $object_type,
@@ -416,28 +413,26 @@ class DB
     }
 
     /**
-     * Geeft een object aan de hand van een query.
-     * De query moet als resultaat een enkel resultaat met een waarde geven die
-     * gebruikt wordt al de eerste parameter van de constructor van de opgegeven
-     * class.
+     * Returns an object based on a query.
+     * The query must return a result containing a value that is used as the
+     * first parameter of the constructor of the specified class.
      *
      * @template T
      *
-     * @param class-string<T> $object_type Naam van de class.
+     * @param class-string<T> $object_type Name of the class.
      * @param $table
      * @param $column
      * @param array<string, mixed> $where
      * @param array<string, mixed> $join
-     * @param ...$args Eventuele extra parameters (na de eerste) voor de constructor van
-     * de class.
+     * @param ...$args Optional additional parameters (after the first) for the
+     * class constructor.
      *
-     * @return T Resultaat object.
+     * @return T Result object.
      *
-     * @throws NullException Als het resultaat null is en $nullable is false.
-     * @throws \PDOException Als er geen verbinding kan worden gemaakt met de
-     * database.
-     * @throws SQLException Als de query mislukt.
-     * @throws SQLNoResultException Als er geen resultaat is.
+     * @throws NullException If the result is null and $nullable is false.
+     * @throws \PDOException If a connection to the database cannot be established.
+     * @throws SQLException If the query fails.
+     * @throws SQLNoResultException If no result is found.
      */
     public function selectObject(
         $object_type,
@@ -452,7 +447,7 @@ class DB
     }
 
     /**
-     * Geeft aan of een of meerdere databaserecords bestaan.
+     * Returns whether one or more database records exist.
      *
      * @param $table
      * @param array<string, mixed> $where
@@ -468,18 +463,17 @@ class DB
     }
 
     /**
-     * Zet een aantal velden in de database aan de hand van een associatieve
-     * array. PHP types worden naar SQL omgezet. Strings worden ge-escaped.
-     * Zie https://medoo.in/api/insert
+     * Sets a number of fields in the database using an associative array.
+     * PHP types are converted to SQL types. Strings are escaped.
+     * See https://medoo.in/api/insert
      *
-     * @param $table Naam van de tabel waarin de data moet worden geplaatst.
-     * @param array<string, mixed> $values Associatieve array met in te voeren
-     * data.
+     * @param $table Name of the table where the data should be inserted.
+     * @param array<string, mixed> $values Associative array containing the data
+     * to insert.
      *
-     * @return int|string Het ID van de laatst ingevoegde rij.
+     * @return int|string The ID of the most recently inserted row.
      *
-     * @throws SQLException Als er niets is toegevoegd na uitvoering van de
-     * query.
+     * @throws SQLException If nothing was added after executing the query.
      */
     public function insert(string $table, array $values): int|string
     {
@@ -494,7 +488,7 @@ class DB
 
         if ($statement->rowCount() === 0) {
             throw new SQLException(\sprintf(
-                'Toevoegen van rij mislukt. Query: "%s"',
+                'Adding row failed. Query: "%s"',
                 $this->getDB()->last(),
             ));
         }
@@ -506,17 +500,17 @@ class DB
     }
 
     /**
-     * Voegt een entry toe of update een bestaande entry als de primary keys of
-     * unieke velden van de invoer al bestaan in de database.
-     * PHP types worden naar SQL omgezet. Strings worden ge-escaped.
+     * Adds an entry or updates an existing entry if the primary keys or unique
+     * fields of the input already exist in the database.
+     * PHP types are converted to SQL types. Strings are escaped.
      *
-     * @param $table Naam van de tabel waarin de data moet worden geplaatst.
-     * @param array<string, mixed> $values Associatieve array met in te voeren
-     * data.
+     * @param $table Name of the table where the data should be inserted.
+     * @param array<string, mixed> $values Associative array containing the data
+     * to insert.
      *
-     * @return int|string Het ID van de laatst ingevoegde rij.
-     * @return DBInsertUpdateResultType Object met informatie over de uitgevoerde actie en het
-     * resultaat.
+     * @return int|string The ID of the most recently inserted row.
+     * @return DBInsertUpdateResultType Object containing information about the
+     * executed action and the result.
      */
     public function insertUpdate(string $table, array $values): object
     {
@@ -534,31 +528,28 @@ class DB
             $this->throwExceptionDB();
         }
 
-        $aantal = $statement->rowCount();
-        $respons = [
-            'actie' => $aantal === 1 ? 'insert' : 'update',
-            'veranderd' => $aantal > 0,
+        $count = $statement->rowCount();
+        $result = [
+            'action' => $count === 1 ? 'insert' : 'update',
+            'changed' => $count > 0,
         ];
         $id = $this->getDB()->id();
-        if ($aantal > 0 && isset($id)) {
-            $respons['id'] = $id;
+        if ($count > 0 && isset($id)) {
+            $result['id'] = $id;
         }
-        return (object)$respons;
+        return (object)$result;
     }
 
     /**
-     * Verander een aantal velden in de database aan de hand van een
-     * associatieve array. PHP types worden naar SQL omgezet. Strings worden ge-
-     * escaped
+     * Changes a number of fields in the database using an associative array.
+     * PHP types are converted to SQL types. Strings are escaped.
      *
-     * @param $table Naam van de tabel waar de data moet worden
-     * aangepast.
-     * @param array<string, mixed> $data Associatieve array met bij te werken
-     * data.
-     * @param array<string, mixed> $where Voorwaarden voor binnen het
-     * WHERE-statement.
+     * @param $table Name of the table where the data should be updated.
+     * @param array<string, mixed> $data Associative array containing the data
+     * to update.
+     * @param array<string, mixed> $where Conditions for the WHERE statement.
      *
-     * @return int Aantal veranderde rijen
+     * @return int Number of changed rows
      */
     public function update(
         string $table,
@@ -573,9 +564,9 @@ class DB
     }
 
     /**
-     * Genereert een foutmelding aan de hand van de foutinformatie uit PDO.
+     * Generates an error message from the PDO error information.
      *
-     * @param $msg Foutinformatie.
+     * @param $msg Error information.
      *
      * @throws SQLException
      */
@@ -584,25 +575,25 @@ class DB
         [$sqlstate_code, $mysql_code, $info_msg] = $this->getPDO()->errorInfo();
         $error = $this->getDB()->error ?? $info_msg;
 
-        $msg_delen = [];
+        $message_parts = [];
         if ($msg !== null) {
-            $msg_delen[] = $msg;
+            $message_parts[] = $msg;
         }
         if ($error !== null && $error !== '') {
-            $msg_delen[] = \sprintf('MySQL error: "%s"', $error);
+            $message_parts[] = \sprintf('MySQL error: "%s"', $error);
         }
         if ($mysql_code !== null && $mysql_code > 0) {
-            $msg_delen[] = \sprintf('Errornummer %d', $mysql_code);
+            $message_parts[] = \sprintf('Errornummer %d', $mysql_code);
         }
         if ($this->getDB()->last() !== null) {
-            $msg_delen[] = \sprintf('Query: "%s"', $this->getDB()->last());
+            $message_parts[] = \sprintf('Query: "%s"', $this->getDB()->last());
         }
-        $e_msg = \implode('; ', $msg_delen);
+        $e_msg = \implode('; ', $message_parts);
         $this->throwException($e_msg, $mysql_code);
     }
 
     /**
-     * Zet een PDO foutmelding om in een specifieke SQLException.
+     * Converts a PDO error message into a specific SQLException.
      */
     private function handlePDOException(\PDOException $e): never
     {
@@ -614,7 +605,7 @@ class DB
     }
 
     /**
-     * Genereert een specifieke foutmelding aan de hand van een tekst en code.
+     * Generates a specific error message from a text and code.
      *
      * @param $msg
      * @param $errno
@@ -649,8 +640,8 @@ class DB
     }
 
     /**
-     * Sluit de database als die open is.
-     * Nuttig voor continue processen om niet permanent de database te claimen.
+     * Closes the database if it is open.
+     * Useful for long-running processes that should not claim the database permanently.
      */
     public function close(): void
     {

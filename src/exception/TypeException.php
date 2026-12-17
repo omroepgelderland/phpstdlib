@@ -19,6 +19,6 @@ class TypeException extends \RuntimeException
      */
     public static function throwInvalid(string $type): never
     {
-        throw new self("Ongeldig type: {$type}");
+        throw new self("Invalid type: {$type}");
     }
 }

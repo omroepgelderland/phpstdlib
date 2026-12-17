@@ -9,8 +9,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 
 /**
- * Client voor openai via http. De community client in Composer heeft PHP 8.2
- * nodig.
+ * HTTP client for OpenAI. The community client in Composer requires PHP 8.2
  *
  * @phpstan-type EasyInputMessageType array{
  *     content: string,
@@ -34,7 +33,7 @@ final class OpenAIClient
 
     /**
      * @param $api_key OpenAI api key
-     * @param $http Mock client voor unittesten
+     * @param $http Mock client for unit tests
      */
     public function __construct(string $api_key, ?ClientInterface $http = null)
     {
@@ -48,7 +47,7 @@ final class OpenAIClient
     }
 
     /**
-     * Voer een openai query uit met een structured response.
+     * Executes an OpenAI query with a structured response.
      *
      * @param array{
      *     input: string|list<EasyInputMessageType>,
@@ -58,8 +57,8 @@ final class OpenAIClient
      *     text?: ResponseTextConfigType,
      * } $payload The payload to send to the OpenAI API.
      *
-     * @return string Het respons van de api als string. Dit zou in het correcte
-     * structured response moeten zijn en kan dan als JSON geparsed geworden.
+     * @return string The API response as a string. It should contain the correct
+     * structured response and can then be parsed as JSON.
      *
      * @throws \RuntimeException on non-2xx or unexpected payload
      */
@@ -106,6 +105,6 @@ final class OpenAIClient
                 }
             }
         }
-        throw new \RuntimeException("Ongeldig respons: \"{$response->getBody()}\"");
+        throw new \RuntimeException("Invalid response: \"{$response->getBody()}\"");
     }
 }

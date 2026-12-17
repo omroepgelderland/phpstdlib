@@ -8,14 +8,14 @@ use gldstdlib\exception\EmptyFileException;
 use gldstdlib\exception\FilesystemException;
 
 /**
- * Abstractielaag voor Amazon S3 Blue Billywig CDN.
+ * Abstraction layer for Amazon S3 and the Blue Billywig CDN.
  *
  * @phpstan-type ConfigObjectType object{
  *     version: string,
  *     region: string,
  *     access_key_id: string,
  *     secret_access_key: string,
- *     bucket_naam: string,
+ *     bucket_name: string,
  *     media_root: string,
  *     url_root: string
  * }
@@ -24,7 +24,7 @@ use gldstdlib\exception\FilesystemException;
  *     region: string,
  *     access_key_id: string,
  *     secret_access_key: string,
- *     bucket_naam: string,
+ *     bucket_name: string,
  *     media_root: string,
  *     url_root: string
  * }
@@ -40,21 +40,21 @@ class S3
     private readonly string $region;
     private readonly string $access_key_id;
     private readonly string $secret_access_key;
-    private readonly string $bucket_naam;
+    private readonly string $bucket_name;
 
     /**
-     * Het basispad op het CDN waar de media staat.
+     * Base path on the CDN where media is stored.
      */
     public readonly string $media_root;
 
     /**
-     * De publieke basis-URL voor media op het CDN.
+     * Public base URL for media on the CDN.
      */
     public readonly string $url_root;
     private bool $is_stream_wrapper_registered;
 
     /**
-     * Maakt een API koppelingobject
+     * Creates an API connection object.
      *
      * @param ConfigObjectType|ConfigArrayType $config_data Configuratie
      */
@@ -69,14 +69,14 @@ class S3
         $this->region = $config_data->region;
         $this->access_key_id = $config_data->access_key_id;
         $this->secret_access_key = $config_data->secret_access_key;
-        $this->bucket_naam = $config_data->bucket_naam;
+        $this->bucket_name = $config_data->bucket_name;
         $this->media_root = $config_data->media_root;
         $this->url_root = $config_data->url_root;
         $this->is_stream_wrapper_registered = false;
     }
 
     /**
-     * Geeft het SDK object.
+     * Returns the SDK object.
      */
     private function getSdk(): \Aws\Sdk
     {
@@ -88,7 +88,7 @@ class S3
     }
 
     /**
-     * Geeft het S3 clientobject.
+     * Returns the S3 client object.
      */
     private function getClient(): \Aws\S3\S3Client
     {
@@ -110,73 +110,70 @@ class S3
     }
 
     /**
-     * Geeft de publieke URL naar een locatie op het CDN.
+     * Returns the public URL for a location on the CDN.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
-     * @return string Publieke URL.
+     * @return string Public URL.
      */
-    public function getUrl(string $remote_pad): string
+    public function getUrl(string $remote_path): string
     {
-        $url_pad = \implode(
+        $url_path = \implode(
             '/',
             \array_map(
                 static fn($v) => \rawurlencode($v),
-                \explode('/', $this->getFullPath($remote_pad)),
+                \explode('/', $this->getFullPath($remote_path)),
             ),
         );
         return pathJoin(
             $this->url_root,
-            $url_pad,
+            $url_path,
         );
     }
 
     /**
-     * Upload een bestand.
+     * Uploads a file.
      *
-     * @param $lokaal_pad Lokaal bronbestand. Dit moet een regulier bestand
-     * zijn.
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $local_path Local source file. This must be a regular file.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      * @param $is_publiek
      * @param $content_type
-     * @param $pogingen Aantal keer dat de upload herhaald wordt bij fouten.
-     * @param ?callable(int, int): void $progress_callback Callbackfunctie
-     * (optioneel)
+     * @param $attempts Number of times to retry the upload after errors.
+     * @param ?callable(int, int): void $progress_callback Optional callback function.
      * Callback parameters:
-     * 1. int totaal aantal bytes
-     * 2. int tot nu toe geüploade bytes.
+     * 1. int Total number of bytes
+     * 2. int Number of bytes uploaded so far
      * @param $progress_callback
-     * @param $state Status van de eerder mislukte upload (alleen voor recursie)
+     * @param $state Status of the earlier failed upload (for recursion only)
      *
-     * @return \Aws\Result<string, mixed> Resultaatobject
+     * @return \Aws\Result<string, mixed> Result object
      *
-     * @throws EmptyFileException Als het lokale bestand leeg is.
-     * @throws \Exception Bij uploadfouten
-     * @throws FilesystemException Als het lokale bestand geen regulier bestand
-     * is.
+     * @throws EmptyFileException If the local file is empty.
+     * @throws \Exception For upload errors
+     * @throws FilesystemException If the local file is not a regular file.
      */
     public function upload(
-        string $lokaal_pad,
-        string $remote_pad,
+        string $local_path,
+        string $remote_path,
         bool $is_publiek = true,
         ?string $content_type = null,
-        int $pogingen = 5,
+        int $attempts = 5,
         ?callable $progress_callback = null,
         \Aws\Multipart\UploadState|null $state = null,
     ): \Aws\Result {
-        $volledig_remote_pad = $this->getFullPath($remote_pad);
-        if (!\is_file($lokaal_pad)) {
+        $full_remote_path = $this->getFullPath($remote_path);
+        if (!\is_file($local_path)) {
             throw new FilesystemException(
-                "\"{$lokaal_pad}\" kan niet worden herkend als regulier bestand",
+                "\"{$local_path}\" is not a regular file",
             );
         }
-        if (\filesize($lokaal_pad) === 0) {
+        if (\filesize($local_path) === 0) {
             \clearstatcache(true);
-            if (\filesize($lokaal_pad) === 0) {
+            if (\filesize($local_path) === 0) {
                 throw new EmptyFileException(
-                    "\"{$lokaal_pad}\" is een leeg bestand",
+                    "\"{$local_path}\" is an empty file",
                 );
             }
         }
@@ -188,8 +185,8 @@ class S3
             $sub_params['ContentType'] = $content_type;
         }
         $parameters = [
-            'bucket' => $this->bucket_naam,
-            'key' => $volledig_remote_pad,
+            'bucket' => $this->bucket_name,
+            'key' => $full_remote_path,
             'acl' => $acl,
             'before_upload' => static fn(\Aws\Command $command) => \gc_collect_cycles(),
             'params' => $sub_params,
@@ -198,32 +195,32 @@ class S3
             $parameters['state'] = $state;
         }
         if (isset($progress_callback)) {
-            $progress = new S3MultipartProgress(fs(\filesize($lokaal_pad)), $progress_callback);
+            $progress = new S3MultipartProgress(fs(\filesize($local_path)), $progress_callback);
             $parameters['before_upload'] = [$progress, 'beforeUpload'];
         }
         $uploader = new \Aws\S3\MultipartUploader(
             $this->getClient(),
-            $lokaal_pad,
+            $local_path,
             $parameters,
         );
         try {
             return $uploader->upload();
         } catch (\Aws\Exception\MultipartUploadException $e) {
-            if ($pogingen === 0) {
+            if ($attempts === 0) {
                 $this->getClient()->abortMultipartUpload($e->getState()->getId());
                 throw $e;
             } else {
                 $this->log->notice(
-                    'S3::upload("%s", "%s") mislukt. Doe nog een poging.',
-                    $lokaal_pad,
-                    $volledig_remote_pad,
+                    'S3::upload("%s", "%s") failed. Try again.',
+                    $local_path,
+                    $full_remote_path,
                 );
                 return $this->upload(
-                    $lokaal_pad,
-                    $remote_pad,
+                    $local_path,
+                    $remote_path,
                     $is_publiek,
                     $content_type,
-                    $pogingen - 1,
+                    $attempts - 1,
                     $progress_callback,
                     $e->getState(),
                 );
@@ -232,150 +229,147 @@ class S3
     }
 
     /**
-     * Download een bestand.
+     * Downloads a file.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
-     * @param $lokaal_pad Lokaal doelbestand.
-     * @param $overschrijven Of het lokale bestand mag worden overschreven
-     * (standaard true)
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
+     * @param $local_path Local destination file.
+     * @param $overwrite Whether the local file may be overwritten (default true)
      *
-     * @return \Aws\Result<string, mixed> Resultaatobject
+     * @return \Aws\Result<string, mixed> Result object
      *
-     * @throws \Aws\S3\Exception\S3Exception Als het pad op het CDN niet bestaat
-     * @throws \Exception Bij downloadfouten
-     * @throws FilesystemException Als het lokale bestand niet kan of mag worden
-     * geschreven
+     * @throws \Aws\S3\Exception\S3Exception If the path does not exist on the CDN
+     * @throws \Exception For download errors
+     * @throws FilesystemException If the local file cannot be written or may not be written
      */
     public function download(
-        string $remote_pad,
-        string $lokaal_pad,
-        bool $overschrijven = true,
+        string $remote_path,
+        string $local_path,
+        bool $overwrite = true,
     ): \Aws\Result {
-        if (!$overschrijven && \file_exists($lokaal_pad)) {
-            throw new FilesystemException(\sprintf('"%s" bestaat al', $lokaal_pad));
+        if (!$overwrite && \file_exists($local_path)) {
+            throw new FilesystemException(\sprintf('"%s" already exists', $local_path));
         }
         return $this->getClient()->getObject([
-            'Bucket' => $this->bucket_naam,
-            'Key' => $this->getFullPath($remote_pad),
-            'SaveAs' => $lokaal_pad,
+            'Bucket' => $this->bucket_name,
+            'Key' => $this->getFullPath($remote_path),
+            'SaveAs' => $local_path,
         ]);
     }
 
     /**
-     * Geeft de stream wrapper en zet streaming aan
+     * Returns the stream wrapper and enables streaming.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      */
-    public function getStreamWrapper(string $remote_pad): string
+    public function getStreamWrapper(string $remote_path): string
     {
         if (!$this->is_stream_wrapper_registered) {
             $this->getClient()->registerStreamWrapper();
         }
         return \sprintf(
             's3://%s/%s',
-            $this->bucket_naam,
-            $this->getFullPath($remote_pad),
+            $this->bucket_name,
+            $this->getFullPath($remote_path),
         );
     }
 
     /**
-     * Geef de inhoud van een bestand als string
+     * Returns the contents of a file as a string.
      *
-     * @param $remote_pad Pad op het CDN
+     * @param $remote_path Path on the CDN
      *
      * @return string Data
      */
-    public function getContents(string $remote_pad): string
+    public function getContents(string $remote_path): string
     {
-        return fs(file_get_contents($this->getStreamWrapper($remote_pad)));
+        return fs(file_get_contents($this->getStreamWrapper($remote_path)));
     }
 
     /**
-     * Zet de inhoud van een string in een bestand.
+     * Writes string contents to a file.
      *
-     * @param $remote_pad Pad op het cdn
+     * @param $remote_path Path on the CDN
      * @param $data Data
      *
-     * @return int Het aantal geschreven bytes
+     * @return int Number of bytes written
      */
-    public function putContents(string $remote_pad, mixed $data): int
+    public function putContents(string $remote_path, mixed $data): int
     {
-        return fs(\file_put_contents($this->getStreamWrapper($remote_pad), $data));
+        return fs(\file_put_contents($this->getStreamWrapper($remote_path), $data));
     }
 
     /**
-     * Download een bestand van het CDN naar een lokaal tijdelijk bestand.
+     * Downloads a file from the CDN to a local temporary file.
      *
-     * @param $remote_pad Pad op het CDN
-     * @param $prefix Eerste deel van de gegenereerde bestandsnaam.
-     * Standaard 's3'.
+     * @param $remote_path Path on the CDN
+     * @param $prefix First part of the generated filename. Default: 's3'.
      *
-     * @return string Pad naar het tijdelijke bestand.
+     * @return string Path to the temporary file.
      */
-    public function downloadTempFile(string $remote_pad, string $prefix = 's3'): string
+    public function downloadTempFile(string $remote_path, string $prefix = 's3'): string
     {
-        $temp_bestand = \tempnam(\sys_get_temp_dir(), $prefix);
-        $this->download($remote_pad, $temp_bestand);
-        return $temp_bestand;
+        $temp_file = \tempnam(\sys_get_temp_dir(), $prefix);
+        $this->download($remote_path, $temp_file);
+        return $temp_file;
     }
 
     /**
-     * Geeft aan of een bestand bestaat op het CDN.
+     * Returns whether a file exists on the CDN.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      */
-    public function exists(string $remote_pad): bool
+    public function exists(string $remote_path): bool
     {
         return $this->getClient()->doesObjectExist(
-            $this->bucket_naam,
-            $this->getFullPath($remote_pad),
+            $this->bucket_name,
+            $this->getFullPath($remote_path),
         );
     }
 
     /**
-     * Verwijdert een object op het CDN.
-     * Doet niets als het pad niet bestaat.
+     * Deletes an object on the CDN.
+     * Does nothing if the path does not exist.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
      * @return \Aws\Result<string, mixed>
      */
-    public function delete(string $remote_pad): \Aws\Result
+    public function delete(string $remote_path): \Aws\Result
     {
         return $this->getClient()->deleteObject([
-            'Bucket' => $this->bucket_naam,
-            'Key' => $this->getFullPath($remote_pad),
+            'Bucket' => $this->bucket_name,
+            'Key' => $this->getFullPath($remote_path),
         ]);
     }
 
     /**
-     * Verwijdert een map recursief met alle inhoud op het CDN.
-     * Doet niets als het pad niet bestaat.
+     * Recursively deletes a directory and all its contents on the CDN.
+     * Does nothing if the path does not exist.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een bsoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
      * @throws \Aws\S3\Exception\DeleteMultipleObjectsException
      */
-    public function batchDelete(string $remote_pad): void
+    public function batchDelete(string $remote_path): void
     {
         $delete = \Aws\S3\BatchDelete::fromListObjects($this->getClient(), [
-            'Bucket' => $this->bucket_naam,
-            'Prefix' => $this->getFullPath($remote_pad),
+            'Bucket' => $this->bucket_name,
+            'Prefix' => $this->getFullPath($remote_path),
         ]);
         $delete->delete();
     }
 
     /**
-     * Kopieer een bestand van een cdn-locatie naar een cdn-locatie.
-     * Alleen voor bestanden, niet voor mappen.
+     * Copies a file between CDN locations.
+     * Files only; directories are not supported.
      *
-     * @param $remote_src Bronpad op het CDN.
-     * @param $remote_dst Doelpad op het CDN.
+     * @param $remote_src Source path on the CDN.
+     * @param $remote_dst Destination path on the CDN.
      *
      * @return \Aws\Result<string, mixed>
      *
@@ -387,11 +381,11 @@ class S3
         $copier = new \Aws\S3\ObjectCopier(
             $this->getClient(),
             [
-                'Bucket' => $this->bucket_naam,
+                'Bucket' => $this->bucket_name,
                 'Key' => $this->getFullPath($remote_src),
             ],
             [
-                'Bucket' => $this->bucket_naam,
+                'Bucket' => $this->bucket_name,
                 'Key' => $this->getFullPath($remote_dst),
             ],
             self::ACL_PUBLIC,
@@ -400,43 +394,42 @@ class S3
     }
 
     /**
-     * Synchroniseert een map met een andere map op het CDN.
+     * Synchronizes one directory with another directory on the CDN.
      *
-     * Alle bestanden uit de bron die nog niet bestaan in het doel worden ge-
-     * kopieerd. Bestanden met dezelfde naam maar met een andere inhoud worden
-     * overschreven.
+     * All files in the source that do not yet exist in the destination are copied.
+     * Files with the same name but different contents are overwritten.
      *
-     * Bestanden in het doel die niet bestaan in de bron worden verwijderd.
+     * Files in the destination that do not exist in the source are deleted.
      *
-     * Mappen worden genegeerd. Er worden mappen aangemaakt als daar bestanden
-     * in staan die worden gekopieerd. Lege mappen worden niet verwijderd.
+     * Directories are ignored. Directories are created when they contain files that
+     * are copied. Empty directories are not deleted.
      *
-     * @param $remote_src Bronmap
-     * @param $remote_dst Doelmap
+     * @param $remote_src Source directory
+     * @param $remote_dst Destination directory
      */
     public function remoteSync(string $remote_src, string $remote_dst): void
     {
         $remote_src = \rtrim($this->getFullPath($remote_src), '/') . '/';
         $remote_dst = \rtrim($this->getFullPath($remote_dst), '/') . '/';
-        // Lijst met bestanden src
-        $src_lijst = $this->remoteSyncGetList($remote_src);
-        // Lijst met bestanden dst
-        $dst_lijst = $this->remoteSyncGetList($remote_dst);
-        // Filteren
-        // Bestanden die bestaan in src maar niet in dst, of in beide bestaan met een andere checksum.
-        // Deze worden gekopieerd.
-        $src_lijst_nieuw = \array_diff_key($src_lijst, $dst_lijst);
-        // Bestanden die bestaan in dst maar niet in src, of in beide bestaan met een andere checksum.
-        $dst_lijst_oud = \array_diff_key($dst_lijst, $src_lijst);
-        // Bestanden die bestaan in dst maar niet in src.
-        // Deze worden verwijderd.
-        $dst_lijst_oud = \array_diff($dst_lijst_oud, $src_lijst_nieuw);
-        // Kopieren bestanden src
-        foreach ($src_lijst_nieuw as $item) {
+        // List of source files
+        $source_list = $this->remoteSyncGetList($remote_src);
+        // List of destination files
+        $destination_list = $this->remoteSyncGetList($remote_dst);
+        // Filtering
+        // Files that exist in src but not dst, or have different checksums in both.
+        // These are copied.
+        $new_source_list = \array_diff_key($source_list, $destination_list);
+        // Files that exist in dst but not src, or have different checksums in both.
+        $old_destination_list = \array_diff_key($destination_list, $source_list);
+        // Files that exist in dst but not src.
+        // These are deleted.
+        $old_destination_list = \array_diff($old_destination_list, $new_source_list);
+        // Copy source files
+        foreach ($new_source_list as $item) {
             $this->remoteCopy($remote_src . $item, $remote_dst . $item);
         }
-        // Verwijderen bestanden dst
-        foreach ($dst_lijst_oud as $item) {
+        // Delete destination files
+        foreach ($old_destination_list as $item) {
             $this->delete($remote_dst . $item);
         }
     }
@@ -444,10 +437,10 @@ class S3
     /**
      * @return array<string,string>
      */
-    private function remoteSyncGetList(string $root_pad, bool $inclusief_mappen = false): array
+    private function remoteSyncGetList(string $root_path, bool $include_directories = false): array
     {
-        $root_pad = \rtrim($root_pad, '/') . '/';
-        $lijst = [];
+        $root_path = \rtrim($root_path, '/') . '/';
+        $list = [];
         /**
          * @var iterable<array{
          *     Contents: list<array{
@@ -457,15 +450,15 @@ class S3
          * }> $objects
          */
         $objects = $this->getClient()->getPaginator('ListObjects', [
-            'Bucket' => $this->bucket_naam,
-            'Prefix' => $root_pad,
+            'Bucket' => $this->bucket_name,
+            'Prefix' => $root_path,
         ]);
         foreach ($objects as ['Contents' => $object_contents]) {
             foreach ($object_contents as $contents) {
                 $key = $contents['Key'];
-                $key = \substr($contents['Key'], \strlen($root_pad));
+                $key = \substr($contents['Key'], \strlen($root_path));
                 $etag = \str_replace('"', '', $contents['ETag']);
-                if (!$inclusief_mappen && \substr($key, -1) === '/') {
+                if (!$include_directories && \substr($key, -1) === '/') {
                     continue;
                 }
                 $hash = \sprintf(
@@ -473,73 +466,73 @@ class S3
                     $etag,
                     $key,
                 );
-                $lijst[$hash] = $key;
+                $list[$hash] = $key;
             }
         }
-        return $lijst;
+        return $list;
     }
 
     /**
-     * Hernoem of verplaatst een bestand op de cdn-locatie.
-     * Alleen voor bestanden, niet voor mappen.
-     * Paden: Begin met slash voor een absoluut pad, zonder slash voor relatief
-     * aan de projectmap.
+     * Renames or moves a file at a CDN location.
+     * Files only; directories are not supported.
+     * Paths: Start with a slash for an absolute path; omit it for a path
+     * relative to the project directory.
      *
-     * @param $oud_pad Pad.
-     * @param $nieuw_pad Pad.
+     * @param $old_path Old path.
+     * @param $new_path New path.
      */
-    public function remoteRename(string $oud_pad, string $nieuw_pad): void
+    public function remoteRename(string $old_path, string $new_path): void
     {
         \rename(
-            $this->getStreamWrapper($oud_pad),
-            $this->getStreamWrapper($nieuw_pad),
+            $this->getStreamWrapper($old_path),
+            $this->getStreamWrapper($new_path),
         );
     }
 
     /**
-     * Geeft het volledige pad op het CDN.
+     * Returns the complete path on the CDN.
      *
-     * @param $pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
-     * @return string Volledig pad.
+     * @return string Complete path.
      */
-    private function getFullPath(string $pad): string
+    private function getFullPath(string $path): string
     {
-        if (\str_starts_with($pad, '/')) {
-            return \ltrim($pad, '/');
+        if (\str_starts_with($path, '/')) {
+            return \ltrim($path, '/');
         } else {
-            return pathJoin($this->media_root, $pad);
+            return pathJoin($this->media_root, $path);
         }
     }
 
     /**
-     * Geeft de metadata van een bestand op het CDN.
+     * Returns the metadata for a file on the CDN.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
      * @return \Aws\Result<string, mixed>
      */
-    public function getMetadata(string $remote_pad): \Aws\Result
+    public function getMetadata(string $remote_path): \Aws\Result
     {
         return $this->getClient()->headObject([
-            'Bucket' => $this->bucket_naam,
-            'Key' => $this->getFullPath($remote_pad),
+            'Bucket' => $this->bucket_name,
+            'Key' => $this->getFullPath($remote_path),
         ]);
     }
 
     /**
-     * Geeft de grootte van een bestand op het CDN.
+     * Returns the size of a file on the CDN.
      *
-     * @param $remote_pad Pad op het CDN. Begin met slash voor een absoluut pad,
-     * zonder slash voor relatief aan de projectmap.
+     * @param $remote_path Path on the CDN. Start with a slash for an absolute path;
+     * omit it for a path relative to the project directory.
      *
      * @throws \RuntimeException
      */
-    public function getFilesize(string $remote_pad): int
+    public function getFilesize(string $remote_path): int
     {
-        $res = $this->getMetadata($remote_pad)->get('ContentLength');
+        $res = $this->getMetadata($remote_path)->get('ContentLength');
         if (\is_int($res)) {
             return $res;
         } else {

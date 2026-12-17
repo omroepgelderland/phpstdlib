@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace gldstdlib;
 
 /**
- * MXF format voor php-ffmpeg.
+ * MXF format for php-ffmpeg.
  */
 class FFMpegMxfFormat extends \FFMpeg\Format\Video\DefaultVideo
 {

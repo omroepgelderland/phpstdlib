@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace gldstdlib;
 
 /**
- * Handler in voor OS exitsignalen.
- * Dit zorgt ervoor dat het uitgevoerde script niet direct stopt bij een
- * exitsignaal. Het script moet dit dan zelf afhandelen.
- * Wordt gebruikt bij daemons.
+ * Handles OS exit signals.
+ * This prevents the running script from stopping immediately when it receives
+ * an exit signal. The script must handle the signal itself.
+ * Used with daemons.
  */
 class SignalHandler
 {
@@ -21,7 +21,7 @@ class SignalHandler
     }
 
     /**
-     * Geeft aan dat er een exitsignaal uit het OS is ontvangen en slaat dit op.
+     * Records that an exit signal was received from the OS.
      *
      * @param $signo The signal being handled
      * @param $siginfo If operating systems supports siginfo_t structures,
@@ -34,9 +34,9 @@ class SignalHandler
     }
 
     /**
-     * Checkt of er een signaal is ontvangen dat het proces moet stoppen.
+     * Checks whether a signal has been received that should stop the process.
      *
-     * @return bool True als er een exitstatus is.
+     * @return bool True if there is an exit status.
      */
     public function checkExit(): bool
     {
@@ -45,7 +45,7 @@ class SignalHandler
     }
 
     /**
-     * Start de handler.
+     * Starts the handler.
      */
     public function install(): void
     {
@@ -55,9 +55,9 @@ class SignalHandler
     }
 
     /**
-     * Sleepfunctie die onderbroken wordt wanneer er een exitstatus is.
+     * Sleep function that is interrupted when an exit status is set.
      *
-     * @param $seconds Aantal seconden sleep.
+     * @param $seconds Number of seconds to sleep.
      */
     public function sleep(int $seconds): void
     {

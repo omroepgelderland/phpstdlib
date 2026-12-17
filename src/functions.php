@@ -32,21 +32,21 @@ function rrmdir(string $dir): void
 }
 
 /**
- * Plakt paden aan elkaar met slashes.
+ * Joins paths together with slashes.
  *
- * @param ...$paths Meerdere paden die aan elkaar geplakt worden.
+ * @param ...$paths Multiple paths to join.
  *
- * @return string Het resulterende pad.
+ * @return string The resulting path.
  */
 function pathJoin(string ...$paths): string
 {
     $path = '';
     foreach ($paths as $i => $arg) {
         if ($i == 0) {
-            // eerste parameter
+            // first parameter
             $path = \rtrim($arg, '/') . '/';
         } elseif ($i == \count($paths) - 1) {
-            // laatste parameter
+            // last parameter
             $path .= \ltrim($arg, '/');
         } else {
             $path .= \trim($arg, '/') . '/';
@@ -56,36 +56,36 @@ function pathJoin(string ...$paths): string
 }
 
 /**
- * Geeft de inhoud van een map en submappen
+ * Returns the contents of a directory and its subdirectories.
  *
- * @param $path Map om te scannen
+ * @param $path Directory to scan
  *
- * @return list<string>|string Array met de inhoud. Wanneer $path een bestand is wordt
- * een string met de bestandsnaam gegeven.
+ * @return list<string>|string Array containing the contents. When $path is a file,
+ * a string containing the filename is returned.
  */
 function scandirRecursive(string $path): array|string
 {
     if (\is_dir($path)) {
-        $lijst = [];
+        $list = [];
         foreach (fs(\scandir($path)) as $subdir) {
             if ($subdir != '.' && $subdir != '..') {
-                $sublijst = scandirRecursive(pathJoin($path, $subdir));
-                if (\is_array($sublijst)) {
-                    $lijst = \array_merge($lijst, $sublijst);
+                $sublist = scandirRecursive(pathJoin($path, $subdir));
+                if (\is_array($sublist)) {
+                    $list = \array_merge($list, $sublist);
                 } else {
-                    $lijst[] = $sublijst;
+                    $list[] = $sublist;
                 }
             }
         }
-        return $lijst;
+        return $list;
     } else {
         return $path;
     }
 }
 
 /**
- * Geeft aan of het script handmatig (niet via cron o.i.d.) via de commandline
- * is aangeroepen.
+ * Returns whether the script was invoked manually (not via cron or similar)
+ * from the command line.
  */
 function isCli(): bool
 {
@@ -93,7 +93,7 @@ function isCli(): bool
 }
 
 /**
- * Geeft aan of het script via een browser wordt aangeroepen.
+ * Returns whether the script is being invoked via a browser.
  */
 function isBrowser(): bool
 {
@@ -101,7 +101,7 @@ function isBrowser(): bool
 }
 
 /**
- * Geeft aan of het script niet-interactief via de commandline is aangeroepen.
+ * Returns whether the script was invoked non-interactively from the command line.
  */
 function isCron(): bool
 {
@@ -109,75 +109,73 @@ function isCron(): bool
 }
 
 /**
- * Zet een tweecijferig jaartal om naar een van vier cijfers.
- * Dertig of hoger wordt gezien als twintigste eeuw, anders eenentwintigste
- * eeuw.
+ * Converts a two-digit year to a four-digit year.
+ * Thirty or higher is interpreted as the twentieth century; otherwise,
+ * as the twenty-first century.
  *
- * @param $jaar Invoerjaar
+ * @param $year Input year
  *
- * @return int Viercijferig jaartal
+ * @return int Four-digit year
  *
- * @throws \RuntimeException Als $jaar niet tussen 0 en 99 is.
+ * @throws \RuntimeException If $year is not between 0 and 99.
  */
-function y2k(int $jaar): int
+function y2k(int $year): int
 {
-    if ($jaar < 0 || $jaar > 99) {
+    if ($year < 0 || $year > 99) {
         throw new \RuntimeException(\sprintf(
-            '%s is geen jaartal van twee cijfers',
-            $jaar,
+            '%s is not a two-digit year',
+            $year,
         ));
     }
-    if ($jaar >= 30) {
-        return 1900 + $jaar;
+    if ($year >= 30) {
+        return 1900 + $year;
     } else {
-        return 2000 + $jaar;
+        return 2000 + $year;
     }
 }
 
 /**
- * Geeft aan of een bestand door een ander proces geschreven wordt.
- * Dit is bedoeld voor bestanden die gekopiëerd of geüpload worden.
+ * Returns whether a file is being written by another process.
+ * This is intended for files that are being copied or uploaded.
  *
- * @param $pad Pad naar het bestand
+ * @param $path Path to the file
  *
- * @return bool True als het bestand niet groter of kleiner aan het worden is.
+ * @return bool True if the file's size is no longer changing.
  *
- * @throws \Exception Als het bestand niet bestaat of als de grootte ervan niet
- * kan worden bepaald.
+ * @throws \Exception If the file does not exist or its size cannot be determined.
  */
-function isFileReady(string $pad): bool
+function isFileReady(string $path): bool
 {
-    \clearstatcache(true, $pad);
-    $grootte_voor = fs(\filesize($pad));
+    \clearstatcache(true, $path);
+    $size_before = fs(\filesize($path));
     \sleep(1);
-    \clearstatcache(true, $pad);
-    $grootte_na = fs(\filesize($pad));
-    return ( $grootte_voor === $grootte_na );
+    \clearstatcache(true, $path);
+    $size_after = fs(\filesize($path));
+    return ( $size_before === $size_after );
 }
 
 /**
- * Wacht tot een extern proces klaar is met kopiëren/uploaden van een bestand.
+ * Waits until an external process finishes copying or uploading a file.
  *
- * @param $pad Pad naar het bestand
- * @param $timeout Maximumtijd dat er gewacht wordt.
+ * @param $path Path to the file
+ * @param $timeout Maximum wait time.
  *
- * @throws \Exception Als het bestand niet bestaat of als de grootte ervan niet
- * kan worden bepaald.
- * @throws \RuntimeException Als het wachten langer duurt dan $timeout
+ * @throws \Exception If the file does not exist or its size cannot be determined.
+ * @throws \RuntimeException If the wait exceeds $timeout
  */
-function waitUntilFileIsReady(string $pad, int|\DateInterval $timeout): void
+function waitUntilFileIsReady(string $path, int|\DateInterval $timeout): void
 {
     if (\is_int($timeout)) {
         $timeout = new \DateInterval("PT{$timeout}S");
     }
-    $timeout_tijd = new \DateTime();
-    $timeout_tijd->add($timeout);
-    while (!isFileReady($pad)) {
-        $nu = new \DateTime();
-        if ($nu > $timeout_tijd) {
+    $timeout_time = new \DateTime();
+    $timeout_time->add($timeout);
+    while (!isFileReady($path)) {
+        $now = new \DateTime();
+        if ($now > $timeout_time) {
             throw new \RuntimeException(\sprintf(
-                'Het wachten op de beschikbaarheid van "%s" duurde langer dan %s',
-                $pad,
+                'Waiting for "%s" to become available exceeded %s',
+                $path,
                 $timeout->format('%im %ss'),
             ));
         }
@@ -185,8 +183,8 @@ function waitUntilFileIsReady(string $pad, int|\DateInterval $timeout): void
 }
 
 /**
- * Overkoepelende error handler voor aanroep met exception_error_handler.
- * Maakt een echte PHP exception bij fouten.
+ * Top-level error handler for use with exception_error_handler.
+ * Creates a real PHP exception for errors.
  *
  * @throws PhpErrorException
  */
@@ -205,13 +203,13 @@ function exceptionErrorHandler(
 }
 
 /**
- * Zet een string om in een object.
- * Zet de nu ingestelde tijdzone in het object.
+ * Converts a string to an object.
+ * Sets the currently configured timezone in the object.
  *
- * @param $in Invoer
+ * @param $in Input
  *
- * @throws NullException Als de invoer leeg is.
- * @throws \RuntimeException Als de invoer geen geldige datumtijd is.
+ * @throws NullException If the input is empty.
+ * @throws \RuntimeException If the input is not a valid date/time.
  */
 function parseDateTime(string $in): \DateTime
 {
@@ -228,7 +226,7 @@ function parseDateTime(string $in): \DateTime
 }
 
 /**
- * Geeft de tijdzone van de server.
+ * Returns the server timezone.
  */
 function getTimeZone(): \DateTimeZone
 {
@@ -236,11 +234,11 @@ function getTimeZone(): \DateTimeZone
 }
 
 /**
- * Formateert een naam voor weergave in de URL.
+ * Formats a name for display in a URL.
  *
- * @param $str Invoer.
+ * @param $str Input.
  *
- * @return string Uitvoer.
+ * @return string Output.
  */
 function createUrlSlug(string $str): string
 {
@@ -252,13 +250,11 @@ function createUrlSlug(string $str): string
 }
 
 /**
- * Genereert een willekeurige reeks tekens.
+ * Generates a random sequence of characters.
  *
- * @param $tekens Regex-deel met de tekens die in de string voor mogen
- * komen.
- * @param int<1, max> $lengte Lengte van het resultaat.
- * @param $deel Deel van de gegenereerde string. Alleen voor recursieve
- * aanroep.
+ * @param $tekens Regex fragment containing the characters allowed in the string.
+ * @param int<1, max> $lengte Result length.
+ * @param $deel Part of the generated string. Used only for recursive calls.
  */
 function generateRandomString(string $tekens, int $lengte, string $deel = ''): string
 {
@@ -275,18 +271,16 @@ function generateRandomString(string $tekens, int $lengte, string $deel = ''): s
 }
 
 /**
- * Filtert een variabele en maakt er een int of float van als dat kan.
+ * Filters a variable and converts it to int or float if possible.
  *
- * @param $invoer
- *
- * @throws TypeException Als de waarde niet omgezet kan worden.
+ * @throws TypeException If the value cannot be converted.
  */
-function filterNumber(mixed $waarde): int|float
+function filterNumber(mixed $value): int|float
 {
     try {
-        return filterInt($waarde);
+        return filterInt($value);
     } catch (TypeException) {
-        return filterFloat($waarde);
+        return filterFloat($value);
     }
 }
 
@@ -357,7 +351,7 @@ function filterFloatArray(array $array): array
 }
 
 /**
- * Geeft een afgeronde leesbare tekstrepresentatie van een aantal bytes.
+ * Returns a rounded, readable text representation of a byte count.
  *
  * @param $bytes
  */
@@ -413,53 +407,52 @@ function formatBytesRounded(int|float $bytes): string
 }
 
 /**
- * Geeft een lijst met bestanden in een map volgens deze criteria:
- * - Alleen reguliere bestanden (geen mappen)
- * - Bestandsnaam begint niet met een punt.
- * - Bestand wordt niet beschreven door een ander proces.
+ * Returns a list of files in a directory according to these criteria:
+ * - Only regular files (no directories)
+ * - Filename does not start with a dot.
+ * - File is not being written by another process.
  *
- * @param $map
- * @param $max Geef niet meer dan dit aantal bestanden terug (standaard
- * zonder beperking)
+ * @param $directory
+ * @param $max Return no more than this many files (default: unlimited)
  *
- * @return list<string> Lijst met bestanden, volledig pad.
+ * @return list<string> List of files with full paths.
  */
-function ingestScandir(Log $log, string $map, ?int $max = null): array
+function ingestScandir(Log $log, string $directory, ?int $max = null): array
 {
-    $respons = [];
-    foreach (fs(\scandir($map)) as $bestandsnaam) {
-        $pad = pathJoin($map, $bestandsnaam);
-        if (!isFileReady($pad)) {
+    $result = [];
+    foreach (fs(\scandir($directory)) as $filename) {
+        $path = pathJoin($directory, $filename);
+        if (!isFileReady($path)) {
             $log->notice(
-                'Bestand "%s" wordt geschreven door een ander proces (het bestand blijft staan)',
-                $bestandsnaam,
+                'File "%s" is being written by another process (the file remains)',
+                $filename,
             );
             continue;
         }
         if (
-            \is_file($pad)
-            && $bestandsnaam !== ''
-            && $bestandsnaam[0] !== '.'
-            && \pathinfo($pad, \PATHINFO_EXTENSION) !== 'filepart'
+            \is_file($path)
+            && $filename !== ''
+            && $filename[0] !== '.'
+            && \pathinfo($path, \PATHINFO_EXTENSION) !== 'filepart'
         ) {
-            $respons[] = $pad;
+            $result[] = $path;
         }
-        if (isset($max) && \count($respons) === $max) {
-            return $respons;
+        if (isset($max) && \count($result) === $max) {
+            return $result;
         }
     }
-    return $respons;
+    return $result;
 }
 
 /**
- * Formatteert een string volgens de locale-instelling.
+ * Formats a string according to the locale settings.
  *
  * @see https://unicode-org.github.io/icu/userguide/format_parse/datetime/
  *
- * @param $dt Datumtijd.
- * @param $pattern Patroon.
- * @param $dateType Datumnotatie (optioneel)
- * @param $timeType Tijdnotatie (optioneel)
+ * @param $dt Date/time.
+ * @param $pattern Pattern.
+ * @param $dateType Date format (optional)
+ * @param $timeType Time format (optional)
  */
 function strftimeIntl(
     \DateTime $dt,
@@ -477,12 +470,12 @@ function strftimeIntl(
 }
 
 /**
- * Zet een mimetype om in een extensie.
+ * Converts a MIME type to an extension.
  * https://stackoverflow.com/questions/16511021/convert-mime-type-to-file-extension-php
  *
  * @param $mime
  *
- * @throws \RuntimeException Als het mimetype niet in de lijst staat.
+ * @throws \RuntimeException If the MIME type is not in the list.
  */
 function mime2ext(string $mime): string
 {
@@ -676,28 +669,28 @@ function mime2ext(string $mime): string
     if (\array_key_exists($mime, $mime_map)) {
         return $mime_map[$mime];
     } else {
-        throw new \RuntimeException("Onbekend mimetype: \"{$mime}\"");
+        throw new \RuntimeException("Unknown MIME type: \"{$mime}\"");
     }
 }
 
 /**
- * Bepaalt de juiste extensie van een bestand aan de hand van het bestandstype.
- * Geeft de originele extensie uit de naam terug als het niet aan de hand van
- * het type kan worden bepaald.
+ * Determines the correct file extension based on the file type.
+ * Returns the original extension from the filename if it cannot be determined
+ * from the type.
  *
- * @param $pad Pad naar het bestand.
+ * @param $path Path to the file.
  */
-function getExtensionFromType(string $pad): string
+function getExtensionFromType(string $path): string
 {
     try {
-        return mime2ext(fs(mime_content_type($pad)));
+        return mime2ext(fs(mime_content_type($path)));
     } catch (\RuntimeException) {
-        return \pathinfo($pad, \PATHINFO_EXTENSION);
+        return \pathinfo($path, \PATHINFO_EXTENSION);
     }
 }
 
 /**
- * Verandert de tijdzone van een DateTime in de lokale tijdzone.
+ * Changes a DateTime timezone to the local timezone.
  */
 function setLocalTimeZone(\DateTime $dt): \DateTime
 {
@@ -705,7 +698,7 @@ function setLocalTimeZone(\DateTime $dt): \DateTime
 }
 
 /**
- * Zet een string- of nullwaarde om in een bool- of nullwaarde.
+ * Converts a string or null value to a bool or null value.
  */
 function boolNullVal(?string $value): ?bool
 {
@@ -713,7 +706,7 @@ function boolNullVal(?string $value): ?bool
 }
 
 /**
- * Zet een string- of nullwaarde om in een int- of nullwaarde.
+ * Converts a string or null value to an int or null value.
  */
 function intNullVal(?string $value): ?int
 {
@@ -721,7 +714,7 @@ function intNullVal(?string $value): ?int
 }
 
 /**
- * Zet een string- of nullwaarde om in een float- of nullwaarde.
+ * Converts a string or null value to a float or null value.
  */
 function floatNullVal(?string $value): ?float
 {
@@ -729,8 +722,8 @@ function floatNullVal(?string $value): ?float
 }
 
 /**
- * Maak een object met ...$args als parameters voor de constructor.
- * Als $args[0] null is wordt er geen object gemaakt maar null teruggegeven.
+ * Creates an object with ...$args as constructor parameters.
+ * If $args[0] is null, no object is created and null is returned.
  *
  * @template T
  *
@@ -748,7 +741,7 @@ function objNullVal(string $class_name, mixed ...$args)
 }
 
 /**
- * Sluit een stream zonder foutmeldingen.
+ * Closes a stream without reporting errors.
  *
  * @param ?resource $stream
  */
@@ -763,7 +756,7 @@ function fcloseSafe($stream = null): void
 }
 
 /**
- * Verwijdert een bestand zonder foutmeldingen.
+ * Deletes a file without reporting errors.
  */
 function unlinkSafe(?string $filename = null): void
 {
@@ -776,22 +769,21 @@ function unlinkSafe(?string $filename = null): void
 }
 
 /**
- * Voert \readline() uit maar geeft een default terug als de gebruikersinvoer
- * leeg is.
+ * Executes \readline() but returns a default when the user's input is empty.
  *
- * @param $prompt Prompt aan de gebruiker
- * @param $default Antwoord als er niets wordt ingevuld.
- * @param $mag_leeg Bij false wordt een error gegenereerd als de invoer leeg is.
+ * @param $prompt Prompt for the user
+ * @param $default Answer when nothing is entered.
+ * @param $allow_empty If false, an error is generated when the input is empty.
  *
- * @return string Antwoord.
+ * @return string Answer.
  *
- * @throws \RuntimeException Als de gebruikersinvoer leeg is, $mag_leeg false is en
- * $default leeg is.
+ * @throws \RuntimeException If user input is empty, $allow_empty is false, and
+ * $default is empty.
  */
 function readlineWithDefault(
     string $prompt,
     string $default = '',
-    bool $mag_leeg = true,
+    bool $allow_empty = true,
 ): string {
     if ($default !== '') {
         $prompt = "{$prompt} [{$default}]: ";
@@ -806,8 +798,8 @@ function readlineWithDefault(
     if ($ans === '') {
         $ans = $default;
     }
-    if ($ans === '' && !$mag_leeg) {
-        throw new \RuntimeException('De invoer mag niet leeg zijn.');
+    if ($ans === '' && !$allow_empty) {
+        throw new \RuntimeException('The input cannot be empty.');
     }
     return $ans;
 }
@@ -821,7 +813,7 @@ function getRunningScriptPath(): string
 }
 
 /**
- * Geeft het mimetype van een blob.
+ * Returns the MIME type of a blob.
  *
  * @throws PhpErrorException
  */
@@ -832,7 +824,7 @@ function blobMimeContentType(string $data): string
 }
 
 /**
- * Trimfunctie die ook non-breaking spaces verwijdert.
+ * Trim function that also removes non-breaking spaces.
  *
  * @throws PhpErrorException
  */
@@ -842,7 +834,7 @@ function ltrimNbsp(string $string): string
 }
 
 /**
- * Trimfunctie die ook non-breaking spaces verwijdert.
+ * Trim function that also removes non-breaking spaces.
  *
  * @throws PhpErrorException
  */
@@ -852,7 +844,7 @@ function rtrimNbsp(string $string): string
 }
 
 /**
- * Trimfunctie die ook non-breaking spaces verwijdert.
+ * Trim function that also removes non-breaking spaces.
  *
  * @throws PhpErrorException
  */
@@ -862,9 +854,9 @@ function trimNbsp(string $string): string
 }
 
 /**
- * Geeft aan of een url bereikbaar is.
+ * Returns whether a URL is reachable.
  *
- * @return bool True als de URL een HTTP ok status heeft, anders false.
+ * @return bool True if the URL has an HTTP OK status; otherwise false.
  */
 function urlExists(string $url): bool
 {
@@ -886,11 +878,10 @@ function urlExists(string $url): bool
 }
 
 /**
- * Serializeert URL parameters als querystring en voegt die toe aan een URL.
+ * Serializes URL parameters as a query string and adds them to a URL.
  *
- * @param $url URL. Deze mag nog geen querystring bevatten.
- * @param array<string, mixed> $url_params URL-parameters als associatieve
- * array.
+ * @param $url URL. It must not already contain a query string.
+ * @param array<string, mixed> $url_params URL parameters as an associative array.
  */
 function createUrlWithQueryString(string $url, array $url_params): string
 {
@@ -903,10 +894,10 @@ function createUrlWithQueryString(string $url, array $url_params): string
 }
 
 /**
- * Haalt de inhoud van een webresource op als string.
+ * Retrieves the contents of a web resource as a string.
  *
  * @param $url
- * @param $timeout Maximale timeout (standaard 30)
+ * @param $timeout Maximum timeout (default 30)
  *
  * @throws \GuzzleHttp\Exception\GuzzleException
  */
@@ -918,21 +909,21 @@ function guzzleGetContents(string $url, int $timeout = 30): string
             'verify' => false,
         ],
     );
-    $response = $client->get($url);
-    return $response->getBody()->getContents();
+    $resulte = $client->get($url);
+    return $resulte->getBody()->getContents();
 }
 
 /**
- * Haalt de grootte op van een bestand op een URL.
+ * Retrieves the size of a file at a URL.
  *
  * @param $url
  * @param $timeout Maximale timeout (standaard 30)
  *
- * @return float Grootte in bytes.
+ * @return float Size in bytes.
  *
  * @throws \GuzzleHttp\Exception\GuzzleException
- * @throws \RuntimeException als de Content-Length header ontbreekt.
- * @throws \RuntimeException als de Content-Length header ongeldig is.
+ * @throws \RuntimeException If the Content-Length header is missing.
+ * @throws \RuntimeException If the Content-Length header is invalid.
  */
 function guzzleGetSize(string $url, int $timeout = 30): float
 {
@@ -949,79 +940,79 @@ function guzzleGetSize(string $url, int $timeout = 30): float
     }
     $length = $lengths[0];
     if (!\is_numeric($length)) {
-        throw new \RuntimeException("Ongeldige Content-Length header in {$url}: {$length}");
+        throw new \RuntimeException("Invalid Content-Length header in {$url}: {$length}");
     }
     return (float)$length;
 }
 
 /**
- * Verwerkt een telefoonnummer zoals die door gebruikers kan worden aangeleverd.
+ * Processes a phone number as supplied by users.
  *
- * Leestekens worden weggefilterd.
+ * Punctuation is removed.
  *
- * Lokale nummers worden internationaal gemaakt.
+ * Local numbers are converted to international format.
  *
- * Nederlands nummers worden gecheckt op geldige prefix en lengte.
+ * Dutch numbers are checked for a valid prefix and length.
  *
- * @param string $phoneNumber Invoer.
+ * @param string $phoneNumber Input.
  *
- * @return string Het geparste telefoonnummer.
+ * @return string The parsed phone number.
  *
- * @throws \RuntimeException Bij een ongeldig telefoonnummer.
+ * @throws \RuntimeException For an invalid phone number.
  */
 function parsePhoneNumber(string $phoneNumber): string
 {
     if (\strlen($phoneNumber) < 4) {
-        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
+        throw new \RuntimeException("Invalid phone number: \"{$phoneNumber}\"");
     }
     $phoneNumber = ns(\preg_replace('~[^+0-9]~', '', $phoneNumber));
     if (\substr($phoneNumber, 0, 2) === '00') {
-        // Handmatige uitbelcode
+        // Manual dial-out code
         $phoneNumber = '+' . \substr($phoneNumber, 2);
     }
     if ($phoneNumber[0] === '0') {
-        // Lokaal Nederlands nummer
+        // Local Dutch number
         $phoneNumber = '+31' . \substr($phoneNumber, 1);
     }
     if (\substr($phoneNumber, 0, 4) === '+310') {
-        // Onnodige nul na landcode
+        // Unnecessary zero after country code
         $phoneNumber = '+31' . \substr($phoneNumber, 4);
     }
     if (\substr($phoneNumber, 0, 3) === '+31') {
-        // Nederlands nummer
+        // Dutch number
         if (fs(\preg_match('~^\+31([1-5][0-9]|6[1-5]|68|7[0-9]|80|82|84|85|87|88|91)[0-9]{7}$~', $phoneNumber)) === 1) {
             return $phoneNumber;
         } else {
-            throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
+            throw new \RuntimeException("Invalid phone number: \"{$phoneNumber}\"");
         }
     }
     if (fs(\preg_match('~^\+[0-9]{8,15}$~', $phoneNumber)) === 1) {
-            // Internationaal nummer
+            // International number
             return $phoneNumber;
     } else {
-        throw new \RuntimeException("Ongeldig telefoonnummer: \"{$phoneNumber}\"");
+        throw new \RuntimeException("Invalid phone number: \"{$phoneNumber}\"");
     }
 }
 
 /**
- * Plaatst (non breaking) spaties in een Nederlands internationaal telefoonnummer
- * voor de leesbaarheid.
+ * Inserts non-breaking spaces into a Dutch international phone number for
+ * readability.
  *
  * @param $phoneNumber Original phone number
  */
 function formatPhoneNumber(string $phoneNumber): string
 {
-    $patronen = [
-        // Viercijferige netnummers
+    $patterns = [
+        // Four-digit area codes
         '~^(\+31)((?:11|16|17|18|22|25|29|31|32|34|41|44|47|47|48|49|51|52|54|56|57|59|67|80|90)[0-9])([0-9]{2})([0-9]{2})([0-9]{2})$~',
-        // Eencijferige netnummers
+        // One-digit area codes
         '~^(\+31)(6)([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})$~',
-        // Tweecijferige netnummers
+        // Two-digit area codes
         '~^(\+31)([0-9]{2})([0-9]{3})([0-9]{2})([0-9]{2})$~',
     ];
-    foreach ($patronen as $patroon) {
+    foreach ($patterns as $pattern) {
         $m = [];
-        if (fs(\preg_match($patroon, $phoneNumber, $m))) {
+        if (fs(\preg_match($pattern, $phoneNumber, $m))) {
             \array_shift($m);
             return \implode(' ', $m);
         }
@@ -1030,10 +1021,10 @@ function formatPhoneNumber(string $phoneNumber): string
 }
 
 /**
- * Geeft het IP-adres van de indiener van een formulier.
+ * Returns the IP address of the submitter of a form.
  *
- * @return ?string IP-adres. Dit kan ook een ipv6-adres zijn. Null als er geen
- * adres kan worden gevonden.
+ * @return ?string IP address. This may be an IPv6 address. Null if no address
+ * can be found.
  */
 function getClientIp(): ?string
 {
@@ -1049,10 +1040,10 @@ function getClientIp(): ?string
 }
 
 /**
- * Vervang voor Windows ongeldige tekens in bestandsnamen.
+ * Replaces characters that are invalid in Windows filenames.
  *
- * Gebruik dit alleen voor basenames, niet voor volledige paden, want de slash
- * wordt vervangen.
+ * Use this only for basenames, not for full paths, because the slash is
+ * replaced.
  */
 function replaceFilenameCharacters(string $string): string
 {

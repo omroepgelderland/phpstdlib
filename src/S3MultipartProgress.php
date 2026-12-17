@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace gldstdlib;
 
 /**
- * Houdt de voortgang van een S3 multipart upload bij.
+ * Tracks the progress of an S3 multipart upload.
  *
  * @internal
  *
@@ -14,25 +14,25 @@ namespace gldstdlib;
 class S3MultipartProgress
 {
     private int $bytes;
-    private int $totaal;
+    private int $total;
     /** @var Callback */
     private $callback;
 
     /**
-     * @param $totaal Grootte van het volledige bestand in bytes.
-     * @param Callback $callback. Deze functie wordt aangeroepen voor de upload
-     * van elke chunk. De parameters waarmee de callback wordt aangeroepen zijn
-     * de totaalgrootte en de het tot nu toe geüploade aantal bytes.
+     * @param $total Size of the complete file in bytes.
+     * @param Callback $callback. This function is called for the upload
+     * of each chunk. The callback parameters are the total size and the number
+     * of bytes uploaded so far.
      */
-    public function __construct(int $totaal, callable $callback)
+    public function __construct(int $total, callable $callback)
     {
         $this->bytes = 0;
-        $this->totaal = $totaal;
+        $this->total = $total;
         $this->callback = $callback;
     }
 
     /**
-     * Geef deze functie als parameter voor before_upload.
+     * Use this function as the parameter for before_upload.
      *
      * @param \Aws\Command<string, mixed> $command
      * @param $chunk_number
@@ -41,7 +41,7 @@ class S3MultipartProgress
     {
         $chunk_size = filterInt($command['ContentLength']);
         $this->bytes += $chunk_size;
-        ($this->callback)($this->totaal, $this->bytes);
+        ($this->callback)($this->total, $this->bytes);
         \gc_collect_cycles();
     }
 }

@@ -7,8 +7,8 @@ namespace gldstdlib;
 use gldstdlib\exception\MxfConverterException;
 
 /**
- * Class voor het omzetten van een MXF-bestand met twee mono audiostreams voor
- * links en rechts naar een stereokanaal.
+ * Converts an MXF file with two mono audio streams for the left and right
+ * channels into a stereo channel.
  *
  * @phpstan-type ProgressCallbackType callable(
  *     \FFMpeg\Media\AdvancedMedia,
@@ -19,32 +19,32 @@ use gldstdlib\exception\MxfConverterException;
 class MxfConverter
 {
     private string $audio_codec_name;
-    private ?bool $is_dubbel_mono_mxf = null;
+    private ?bool $is_double_mono_mxf = null;
 
     /**
-     * @param $pad Pad naar de video.
+     * @param $path Path to the video.
      */
     public function __construct(
-        private string $pad,
+        private string $path,
     ) {
     }
 
     /**
-     * Checkt of de video voldoet aan de voorwaarden voor omzetting. Dit zijn:
+     * Checks whether the video meets the conversion requirements:
      *
-     * - Er is één videokanaal.
-     * - Er zijn twee of meer audiokanalen.
-     * - De eerste twee audiokanalen zijn mono.
+     * - There is one video channel.
+     * - There are two or more audio channels.
+     * - The first two audio channels are mono.
      */
     public function isDoubleMonoMxf(): bool
     {
-        return $this->is_dubbel_mono_mxf ??= $this->isDoubleMonoMxfCheck();
+        return $this->is_double_mono_mxf ??= $this->isDoubleMonoMxfCheck();
     }
 
     private function isDoubleMonoMxfCheck(): bool
     {
         $ffprobe = \FFMpeg\FFProbe::create();
-        $streams = $ffprobe->streams($this->pad);
+        $streams = $ffprobe->streams($this->path);
         $video_streams = $streams->videos();
         if ($video_streams->count() !== 1) {
             return false;
@@ -57,42 +57,39 @@ class MxfConverter
         // if ($video_stream->get('codec_name') !== 'mpeg2video') {
         //     return false;
         // }
-        [$audio_links, $audio_rechts] = $audio_streams->all();
+        [$left_audio, $right_audio] = $audio_streams->all();
         if (
             !(
-            $audio_links instanceof \FFMpeg\FFProbe\DataMapping\Stream
-            && $audio_rechts instanceof \FFMpeg\FFProbe\DataMapping\Stream
+            $left_audio instanceof \FFMpeg\FFProbe\DataMapping\Stream
+            && $right_audio instanceof \FFMpeg\FFProbe\DataMapping\Stream
             )
         ) {
             throw new \RuntimeException('ffmpeg stream verwacht');
         }
-        $audio_codec_name = $audio_links->get('codec_name');
+        $audio_codec_name = $left_audio->get('codec_name');
         if (!\is_string($audio_codec_name)) {
             throw new \RuntimeException('string verwacht');
         }
         $this->audio_codec_name = $audio_codec_name;
-        if ($audio_links->get('channels') !== 1 || $audio_rechts->get('channels') !== 1) {
+        if ($left_audio->get('channels') !== 1 || $right_audio->get('channels') !== 1) {
             return false;
         }
         return true;
     }
 
     /**
-     * Converteert de audio naar één stereokanaal. Het eerste kanaal in het
-     * bronbestand wordt het linkerkanaal, het tweede het rechterkanaal. Als er
-     * nog meer audiokanalen zijn dan worden die niet meegenomen in het
-     * resultaat.
+     * Converts the audio to one stereo channel. The first channel in the source
+     * file becomes the left channel and the second becomes the right channel.
+     * Any additional audio channels are omitted from the result.
      *
-     * @param $doel Pad waar het omgezette bestand wordt opgeslagen.
-     * @param ProgressCallbackType $progress_callback Optionele functie voor het
-     *   bijhouden van de voortgang van de omzetting.
-     *   Parameters van de callback zijn:
+     * @param $destination Path where the converted file will be saved.
+     * @param ProgressCallbackType $progress_callback Optional function for tracking
+     *   conversion progress. Callback parameters are:
      *   \FFMpeg\Media\AdvancedMedia $video,
      *   \io_nimbus\FFMpegMxfFormat $format,
      *   float $percentage
      *
-     * @throws MxfConverterException Als het invoerbestand niet het juiste formaat
-     * heeft.
+     * @throws MxfConverterException If the input file is not in the correct format.
      *
      * ffmpeg
      *     -y
@@ -113,13 +110,13 @@ class MxfConverter
      *     -map "[a]"
      *     stereo.mkv
      */
-    public function convert(string $doel, ?callable $progress_callback = null): void
+    public function convert(string $destination, ?callable $progress_callback = null): void
     {
         if (!$this->isDoubleMonoMxf()) {
-            throw new MxfConverterException("{$this->pad} is geen MXF-bestand met aparte monokanalen");
+            throw new MxfConverterException("{$this->path} is not an MXF file with separate mono channels");
         }
         $ffmpeg = \FFMpeg\FFMpeg::create();
-        $advanced_media = $ffmpeg->openAdvanced([$this->pad]);
+        $advanced_media = $ffmpeg->openAdvanced([$this->path]);
         $advanced_media->filters()->custom(
             '[0:1][0:2]',
             'join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR',
@@ -127,21 +124,21 @@ class MxfConverter
         );
         $format = $this->getFormat($progress_callback);
         if (isset($progress_callback)) {
-            // callback aanroepen bij 0%, want ffmpeg doet het niet bij start
-            // en einde.
+            // Call the callback at 0% because ffmpeg does not do so at the start
+            // or end.
             $progress_callback($advanced_media, $format, (float)0);
         }
-        $advanced_media->map(['0:0', '[a]'], $format, $doel);
+        $advanced_media->map(['0:0', '[a]'], $format, $destination);
         try {
             $advanced_media->save();
         } catch (\Throwable $e) {
             // Opruimen bij errors.
-            unlinkSafe($doel);
+            unlinkSafe($destination);
             throw $e;
         }
         if (isset($progress_callback)) {
-            // callback aanroepen bij 100%, want ffmpeg doet het niet bij start
-            // en einde.
+            // Call the callback at 100% because ffmpeg does not do so at the start
+            // or end.
             $progress_callback($advanced_media, $format, (float)100);
         }
     }

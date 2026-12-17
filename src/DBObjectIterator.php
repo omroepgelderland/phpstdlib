@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace gldstdlib;
 
 /**
- * Iterator voor het maken van objecten uit ID’s uit de database.
+ * Iterator for creating objects from database IDs.
  *
  * @template T of object
  *
@@ -21,10 +21,8 @@ class DBObjectIterator implements \Iterator
 
     /**
      * @param class-string<T> $type Class.
-     * @param $statement Queryresultaat. Alleen de eerste kolom
-     * wordt gebruikt.
-     * @param ...$args Optionele extra parameters voor de constructor van het
-     * objecttype.
+     * @param $statement Query result. Only the first column is used.
+     * @param ...$args Optional extra parameters for the object constructor.
      */
     public function __construct(
         private string $type,
@@ -72,7 +70,7 @@ class DBObjectIterator implements \Iterator
     {
         if ($this->position !== 0) {
             throw new \RuntimeException(
-                'Kan iterator niet terugspoelen. Voer een nieuwe query uit.',
+                'Cannot rewind iterator. Execute a new query.',
             );
         }
     }

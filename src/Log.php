@@ -29,12 +29,12 @@ class Log
     private ?array $mail_info;
 
     /**
-     * @param $level Alleen gebeurtenissen van dit level en hoger worden gelogd.
-     * @param $log_dir Map waar de logs worden opgeslagen.
-     * @param $filename Optionele bestandsnaam. Als deze null is dan wordt de
-     * naam van het nu draaiende script gebruikt.
-     * @param MailInfoType $mail_info Parameters voor de mail logger. Null
-     * betekent niet mailen.
+     * @param $level Only events at this level and higher are logged.
+     * @param $log_dir Directory where logs are stored.
+     * @param $filename Optional filename. If null, the name of the currently
+     * running script is used.
+     * @param MailInfoType $mail_info Parameters for the mail logger. Null
+     * means no email is sent.
      */
     final public function __construct(
         Level $level,
@@ -51,7 +51,7 @@ class Log
     }
 
     /**
-     * Initialiseert logger. Roep deze ook aan als de bestandsnaam is veranderd.
+     * Initializes the logger. Call this again if the filename changes.
      */
     private function createLogger(string $filename): void
     {
@@ -61,22 +61,22 @@ class Log
     }
 
     /**
-     * Regelt uitvoerstreams.
+     * Configures output streams.
      */
     private function addHandlers(): void
     {
-        // Output naar commandline
+        // Output to the command line
         if (isCli()) {
             $handler = new StreamHandler('php://output', $this->level);
             $this->logger->pushHandler($handler);
         }
 
-        // Bestandslog
-        // Altijd naar bestand schrijven, ook als scripts interactief wordt uitgevoerd.
+        // File log
+        // Always write to a file, including when scripts run interactively.
         $file_handler = new StreamHandler($this->getPath(), $this->level, filePermission:0664);
         $this->logger->pushHandler($file_handler);
 
-        // Logs per errortype
+        // Logs by error type
         $notice_filter_handler = new FilterHandler(
             new StreamHandler(
                 $this->getPath('errors5_notice'),
@@ -138,10 +138,10 @@ class Log
     }
 
     /**
-     * Geeft het pad naar het logbestand.
+     * Returns the path to the log file.
      *
-     * @param $filename Optionale bestandsnaam voor logbestanden die afwijken
-     * van de filename class property. (zonder extensie).
+     * @param $filename Optional filename for log files that differ from the
+     * filename class property (without extension).
      */
     private function getPath(?string $filename = null): string
     {
@@ -156,9 +156,9 @@ class Log
     }
 
     /**
-     * Stelt een andere naam in.
+     * Sets a different name.
      *
-     * @param $filename Bestandsnaam zonder extensie.
+     * @param $filename Filename without extension.
      */
     public function setFilename(string $filename): void
     {
@@ -216,14 +216,14 @@ class Log
             $message = \sprintf($msg_format, ...$msg_values);
         }
         $this->logger->log($priority, $message);
-        // Elke regel apart. Goed voor bestanden maar niet voor mails.
-        // foreach ( \explode("\n", $message) as $regel ) {
-        //     self::get_logger()->log($priority, $regel);
+        // Each line separately. Suitable for files but not for emails.
+        // foreach ( \explode("\n", $message) as $line ) {
+        //     self::get_logger()->log($priority, $line);
         // }
     }
 
     /**
-     * Mail writer voor kritieke fouten.
+     * Mail writer for critical errors.
      */
     private function getMailHandler(): ?NativeMailerHandler
     {
